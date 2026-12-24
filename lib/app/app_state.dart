@@ -1,3 +1,7 @@
+import 'package:sembast/sembast.dart';
+
+import '../features/recipes/data/recipe_codec.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/app_constants.dart';
@@ -15,6 +19,8 @@ import '../features/shopping_list/domain/entities/shopping_item.dart';
 import '../features/shopping_list/domain/repositories/shopping_list_repository.dart';
 import '../shared/models/meal_category.dart';
 
+part 'local_library.dart';
+
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
   week,
@@ -28,22 +34,21 @@ enum AppDestination {
   settings,
 }
 
-/// Top-level in-memory application state controller coordinating repositories.
-///
-/// Uses mock/demo repositories only; no cloud sync or permanent storage occurs
-/// in this frontend phase.
+/// Coordinates the working copy and ordered local saves.
 class NutriFlowState extends ChangeNotifier {
   NutriFlowState({
     RecipeRepository? recipeRepository,
     MealPlannerRepository? mealPlannerRepository,
     ShoppingListRepository? shoppingListRepository,
     DateTime? initialDate,
-  })  : _today = DateFormatter.dateOnly(initialDate ?? DateTime.now()),
-        _selectedDate = DateFormatter.dateOnly(initialDate ?? DateTime.now()),
-        _recipeRepo = recipeRepository ?? MockRecipeRepository(),
-        _plannerRepo = mealPlannerRepository ??
-            MockMealPlannerRepository(anchorDate: initialDate ?? DateTime.now()),
-        _shoppingRepo = shoppingListRepository ?? MockShoppingListRepository();
+    this.library,
+  }) : _today = DateFormatter.dateOnly(initialDate ?? DateTime.now()),
+       _selectedDate = DateFormatter.dateOnly(initialDate ?? DateTime.now()),
+       _recipeRepo = recipeRepository ?? MockRecipeRepository(),
+       _plannerRepo =
+           mealPlannerRepository ??
+           MockMealPlannerRepository(anchorDate: initialDate ?? DateTime.now()),
+       _shoppingRepo = shoppingListRepository ?? MockShoppingListRepository();
 
   final RecipeRepository _recipeRepo;
   final MealPlannerRepository _plannerRepo;
@@ -65,11 +70,12 @@ class NutriFlowState extends ChangeNotifier {
   DateTime get selectedDate => _selectedDate;
   String get selectedDateKey => DateFormatter.toDateKey(_selectedDate);
   List<DateTime> get currentWeekDays => DateFormatter.weekDays(_selectedDate);
-  bool get isSelectedDateToday => DateFormatter.isSameDay(_selectedDate, _today);
+  bool get isSelectedDateToday =>
+      DateFormatter.isSameDay(_selectedDate, _today);
   bool get isViewingCurrentWeek => DateFormatter.isSameDay(
-        DateFormatter.startOfWeek(_selectedDate),
-        DateFormatter.startOfWeek(_today),
-      );
+    DateFormatter.startOfWeek(_selectedDate),
+    DateFormatter.startOfWeek(_today),
+  );
 
   AppDestination get destination => _destination;
   ThemeMode get themeMode => _themeMode;
@@ -82,6 +88,68 @@ class NutriFlowState extends ChangeNotifier {
   RecipeFilter get dashboardFilter => _dashboardFilter;
   bool get shoppingFullWeek => _shoppingFullWeek;
 
+  final LocalLibrary? library;
+  final _dirtyRecipes = <String>{};
+  Future<void> _pending = Future.value();
+  Future<void> get flushed => _pending;
+  String? storageError;
+  bool _closed = false;
+  bool mineOnly = false;
+
+  @override
+  void dispose() {
+    _closed = true;
+    super.dispose();
+  }
+
+  void _changed() {
+    notifyListeners();
+    final local = library;
+    if (local == null) return;
+    _pending = _pending.then((_) async {
+      final previous = storageError;
+      try {
+        await local.write(this);
+        storageError = null;
+      } on StaleLibrary {
+        storageError = 'Otra pestaña guardó cambios. Copiá tus cambios pendientes y recargá.';
+      } catch (_) {
+        storageError =
+            'No se pudo guardar. Revisá el espacio disponible y reintentá.';
+      }
+      if (!_closed && previous != storageError) notifyListeners();
+    });
+  }
+
+  void retrySave() => _changed();
+
+  void showMine(bool active) {
+    mineOnly = active;
+    clearRecipeFilters();
+  }
+
+  Future<bool> saveRecipe(Recipe recipe) async {
+    _recipeRepo.upsert(recipe);
+    _dirtyRecipes.add(recipe.id);
+    _changed();
+    await flushed;
+    return storageError == null;
+  }
+
+  Future<bool> deleteRecipe(String id) async {
+    if (recipeById(id)?.personal != true) return false;
+    for (final entry in _plannerRepo.getAllEntries().where(
+      (e) => e.recipeId == id,
+    )) {
+      _plannerRepo.removeEntry(entry.id);
+    }
+    _recipeRepo.delete(id);
+    _dirtyRecipes.add(id);
+    _changed();
+    await flushed;
+    return storageError == null;
+  }
+
   // Navigation
   void navigateTo(AppDestination destination) {
     if (_destination == destination) return;
@@ -91,27 +159,28 @@ class NutriFlowState extends ChangeNotifier {
 
   // Theme & Profile
   void toggleThemeMode() {
-    _themeMode =
-        _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    notifyListeners();
+    _themeMode = _themeMode == ThemeMode.light
+        ? ThemeMode.dark
+        : ThemeMode.light;
+    _changed();
   }
 
   void setThemeMode(ThemeMode mode) {
     if (_themeMode == mode) return;
     _themeMode = mode;
-    notifyListeners();
+    _changed();
   }
 
   void updateProfileName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     _profileName = trimmed;
-    notifyListeners();
+    _changed();
   }
 
   void updateTargets(NutritionTargets updated) {
     _targets = updated;
-    notifyListeners();
+    _changed();
   }
 
   // Calendar
@@ -145,8 +214,9 @@ class NutriFlowState extends ChangeNotifier {
   List<Recipe> get favoriteRecipes =>
       allRecipes.where((recipe) => recipe.isFavorite).toList(growable: false);
 
-  List<Recipe> get filteredRecipes =>
-      allRecipes.where(_recipeFilter.matches).toList(growable: false);
+  List<Recipe> get filteredRecipes => allRecipes
+      .where((r) => (!mineOnly || r.personal) && _recipeFilter.matches(r))
+      .toList(growable: false);
 
   void updateRecipeFilter(RecipeFilter filter) {
     _recipeFilter = filter;
@@ -170,7 +240,7 @@ class NutriFlowState extends ChangeNotifier {
 
   void toggleFavorite(String recipeId) {
     _recipeRepo.toggleFavorite(recipeId);
-    notifyListeners();
+    _changed();
   }
 
   // Meal planning
@@ -183,10 +253,12 @@ class NutriFlowState extends ChangeNotifier {
   /// Entries for the selected day after applying dashboard filter pills.
   List<MealEntry> get visibleSelectedDayEntries {
     if (!_dashboardFilter.hasActiveFilters) return selectedDayEntries;
-    return selectedDayEntries.where((entry) {
-      final recipe = _recipeRepo.getById(entry.recipeId);
-      return recipe != null && _dashboardFilter.matches(recipe);
-    }).toList(growable: false);
+    return selectedDayEntries
+        .where((entry) {
+          final recipe = _recipeRepo.getById(entry.recipeId);
+          return recipe != null && _dashboardFilter.matches(recipe);
+        })
+        .toList(growable: false);
   }
 
   /// Calculates total nutrition across all meals scheduled on [date].
@@ -207,25 +279,29 @@ class NutriFlowState extends ChangeNotifier {
 
   void updateMealServings(String entryId, int servings) {
     _plannerRepo.updateServings(entryId, servings);
-    notifyListeners();
+    _changed();
   }
 
   void removeMealEntry(String entryId) {
     _plannerRepo.removeEntry(entryId);
-    notifyListeners();
+    _changed();
   }
 
-  void addRecipeToSelectedDate(Recipe recipe, {MealCategory? category}) {
+  void addRecipeToSelectedDate(
+    Recipe recipe, {
+    MealCategory? category,
+    int servings = 1,
+  }) {
     _customMealCounter++;
     final entry = MealEntry(
       id: 'custom_meal_$_customMealCounter',
       dateKey: selectedDateKey,
       category: category ?? recipe.category,
       recipeId: recipe.id,
-      servings: 1,
+      servings: servings.clamp(1, 12),
     );
     _plannerRepo.addEntry(entry);
-    notifyListeners();
+    _changed();
   }
 
   // Shopping list
@@ -294,7 +370,7 @@ class NutriFlowState extends ChangeNotifier {
 
   void toggleShoppingItem(String itemId) {
     _shoppingRepo.toggleChecked(itemId);
-    notifyListeners();
+    _changed();
   }
 
   void addCustomShoppingItem({
@@ -309,12 +385,14 @@ class NutriFlowState extends ChangeNotifier {
       ShoppingItem(
         id: 'custom_item_$_customItemCounter',
         name: trimmed,
-        quantityLabel: quantityLabel.trim().isEmpty ? '1' : quantityLabel.trim(),
+        quantityLabel: quantityLabel.trim().isEmpty
+            ? '1'
+            : quantityLabel.trim(),
         group: group,
         isCustom: true,
       ),
     );
-    notifyListeners();
+    _changed();
   }
 }
 

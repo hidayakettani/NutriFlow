@@ -1,3 +1,5 @@
+import 'recipe_editor.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -10,7 +12,7 @@ import '../widgets/recipe_card.dart';
 import '../widgets/recipe_filter_bar.dart';
 import 'recipe_detail_page.dart';
 
-/// Responsive catalog displaying all 16 demo recipes with full filtering.
+/// Responsive catalog displaying personal and bundled recipes with full filtering.
 ///
 /// Uses content-sized [Wrap] cards so typography scaling never causes
 /// fixed-aspect-ratio overflow on narrow mobile screens.
@@ -32,10 +34,13 @@ class RecipesPage extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppConstants.desktopMaxWidth),
+        constraints: const BoxConstraints(
+          maxWidth: AppConstants.desktopMaxWidth,
+        ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= AppConstants.tabletBreakpoint;
+            final isWide =
+                constraints.maxWidth >= AppConstants.tabletBreakpoint;
             final horizontalPad = isWide ? 28.0 : 18.0;
             final cols = _columnsForWidth(constraints.maxWidth);
             const spacing = 18.0;
@@ -43,7 +48,12 @@ class RecipesPage extends StatelessWidget {
             final cardWidth = (contentWidth - spacing * (cols - 1)) / cols;
 
             return ListView(
-              padding: EdgeInsets.fromLTRB(horizontalPad, 20, horizontalPad, 32),
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                20,
+                horizontalPad,
+                32,
+              ),
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -78,6 +88,29 @@ class RecipesPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => editRecipe(context, state),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Crear receta'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Todo el recetario'),
+                      selected: !state.mineOnly,
+                      onSelected: (_) => state.showMine(false),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Mis recetas'),
+                      selected: state.mineOnly,
+                      onSelected: (_) => state.showMine(true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 RecipeFilterBar(
                   filter: state.recipeFilter,
                   onFilterChanged: state.updateRecipeFilter,
@@ -86,8 +119,7 @@ class RecipesPage extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 const PreviewBanner(
                   badgeLabel: AppStrings.demoBadge,
-                  message:
-                      'Los valores nutricionales son ilustrativos y los favoritos se mantienen solo durante esta sesión.',
+                  message: 'Las recetas de ejemplo usan valores ilustrativos. Tus recetas y fotos se guardan en este dispositivo o navegador.',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (recipes.isEmpty)
@@ -96,7 +128,11 @@ class RecipesPage extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.search_off_rounded, size: 46, color: colors.sage),
+                        Icon(
+                          Icons.search_off_rounded,
+                          size: 46,
+                          color: colors.sage,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           AppStrings.noRecipesFound,
@@ -105,13 +141,15 @@ class RecipesPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          AppStrings.noRecipesFoundSubtitle,
+                          state.mineOnly && !state.recipeFilter.hasActiveFilters
+                              ? 'Creá tu primera receta o duplicá una del recetario.'
+                              : AppStrings.noRecipesFoundSubtitle,
                           style: context.textTheme.bodyMedium,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         OutlinedButton.icon(
-                          onPressed: state.clearRecipeFilters,
+                          onPressed: () => state.showMine(false),
                           icon: const Icon(Icons.clear_all_rounded),
                           label: const Text(AppStrings.clearFilters),
                         ),

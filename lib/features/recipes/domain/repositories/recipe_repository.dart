@@ -5,5 +5,7 @@ import '../entities/recipe.dart';
 abstract interface class RecipeRepository {
   List<Recipe> getAllRecipes();
   Recipe? getById(String id);
+  void upsert(Recipe recipe);
+  void delete(String id);
   void toggleFavorite(String id);
 }

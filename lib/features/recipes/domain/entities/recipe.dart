@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../shared/models/cuisine_type.dart';
 import '../../../../shared/models/meal_category.dart';
 
@@ -101,6 +103,8 @@ class Recipe {
     required this.ingredients,
     required this.steps,
     this.isFavorite = false,
+    this.photo,
+    this.notes = "",
   });
 
   final String id;
@@ -115,6 +119,9 @@ class Recipe {
   final List<RecipeIngredient> ingredients;
   final List<String> steps;
   final bool isFavorite;
+  final Uint8List? photo;
+  final String notes;
+  bool get personal => id.startsWith('local_');
 
   /// Convenience threshold for the "Alta en proteína" filter (>= 25 g/serving).
   bool get isHighProtein => nutritionPerServing.proteinGrams >= 25;
@@ -122,6 +129,8 @@ class Recipe {
   Recipe copyWith({bool? isFavorite}) {
     return Recipe(
       id: id,
+      photo: photo,
+      notes: notes,
       title: title,
       description: description,
       imageAsset: imageAsset,

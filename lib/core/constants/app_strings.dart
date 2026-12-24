@@ -8,7 +8,7 @@ abstract final class AppStrings {
   static const String demoBadge = 'Datos de demostración';
   static const String previewBadge = 'Vista previa';
   static const String previewDisclaimer =
-      'Esta sección muestra datos de ejemplo locales. Los cambios viven solo en esta sesión y no se sincronizan todavía.';
+      'Esta sección muestra datos de ejemplo locales. Todavía no hay sincronización entre dispositivos.';
   static const String cancel = 'Cancelar';
   static const String save = 'Guardá';
   static const String saveVerb = 'Guardar';
@@ -29,7 +29,7 @@ abstract final class AppStrings {
   static const String fatLabel = 'Grasas';
   static const String proteinShort = 'de proteína';
   static const String sessionOnlyNotice =
-      'Cambio aplicado en la sesión actual (demo local, sin guardado permanente).';
+      'Cambios aplicados en este dispositivo.';
 
   // Primary navigation destinations
   static const String navWeek = 'Mi semana';
@@ -62,12 +62,13 @@ abstract final class AppStrings {
   static const String editTargetsTitle = 'Editar objetivos diarios';
   static const String editTargetsSubtitle =
       'Estos valores son solo referencias personales de ejemplo. NutriFlow no prescribe metas nutricionales.';
-  static const String emptyDayTitle = 'Todavía no agregaste comidas para este día';
+  static const String emptyDayTitle =
+      'Todavía no agregaste comidas para este día';
   static const String emptyDaySubtitle =
       'Elegí recetas del catálogo para armar tu menú o volvé al día de hoy.';
   static const String exploreRecipes = 'Explorar recetas';
   static const String addMealAction = 'Sumar al menú';
-  static const String mealAddedSnackbar = 'Receta sumada a tu menú (solo sesión demo).';
+  static const String mealAddedSnackbar = 'Receta sumada a tu menú.';
 
   // Quick actions
   static const String actionAddRecipe = 'Agregar receta';
@@ -81,7 +82,7 @@ abstract final class AppStrings {
   // Recipes & filters
   static const String recipesTitle = 'Recetas';
   static const String recipesSubtitle =
-      'Elegí entre 16 ideas caseras de cocina argentina, asiática, española y mediterránea.';
+      'Explorá el recetario o agregá tus propias recetas.';
   static const String searchHint =
       'Buscá por receta o ingrediente (ej. palta, aguacate, frutillas, pollo)...';
   static const String filterCuisine = 'Cocina';
@@ -93,12 +94,14 @@ abstract final class AppStrings {
   static const String filterIngredient = 'Ingrediente';
   static const String filterIngredientHint = 'Ej: palta, salmón, arroz...';
   static const String moreFilters = 'Más filtros';
-  static const String noRecipesFound = 'No encontramos recetas con esos filtros.';
+  static const String noRecipesFound =
+      'No encontramos recetas con esos filtros.';
   static const String noRecipesFoundSubtitle =
       'Probá limpiar algún filtro o buscá con otro ingrediente.';
   static const String ingredientsTitle = 'Ingredientes';
   static const String instructionsTitle = 'Preparación';
-  static const String nutritionPerServingTitle = 'Información nutricional ilustrativa';
+  static const String nutritionPerServingTitle =
+      'Información nutricional ilustrativa';
   static const String nutritionDemoFootnote =
       'Valores aproximados de demostración por porción. Se ajustan proporcionalmente al cambiar la cantidad de porciones.';
   static const String cuisineLabel = 'Cocina';
@@ -110,7 +113,8 @@ abstract final class AppStrings {
 
   // Shopping list
   static const String shoppingTitle = 'Lista de compras';
-  static const String shoppingEmptyDay = 'No hay ingredientes para el menú seleccionado.';
+  static const String shoppingEmptyDay =
+      'No hay ingredientes para el menú seleccionado.';
   static const String alreadyAtHomeTitle = 'Ya tenés en casa';
   static const String addProduct = 'Agregar producto';
   static const String addProductTitle = 'Agregar producto a la lista';
@@ -127,7 +131,8 @@ abstract final class AppStrings {
   static const String pantryTitle = 'Despensa';
   static const String pantrySubtitle =
       'Controlá los ingredientes que ya tenés en casa antes de salir a comprar.';
-  static const String pantryFutureCardTitle = 'Próximamente: escaneo e imágenes reales';
+  static const String pantryFutureCardTitle =
+      'Próximamente: escaneo e imágenes reales';
   static const String pantryFutureCardBody =
       'La arquitectura ya contempla la futura integración con Open Food Facts para incorporar códigos de barra y fotografías verificadas de productos. No se consulta ninguna API externa en esta fase.';
 
@@ -151,7 +156,8 @@ abstract final class AppStrings {
   static const String favoritesTitle = 'Favoritos';
   static const String favoritesSubtitle =
       'Guardá las recetas que más te gustan para tenerlas siempre a mano.';
-  static const String favoritesEmptyTitle = 'Todavía no tenés recetas favoritas';
+  static const String favoritesEmptyTitle =
+      'Todavía no tenés recetas favoritas';
   static const String favoritesEmptySubtitle =
       'Tocá el corazón en cualquier receta para sumarla acá.';
 
@@ -161,12 +167,12 @@ abstract final class AppStrings {
       'Personalizá tu experiencia local de NutriFlow.';
   static const String profileNameLabel = 'Nombre para el saludo';
   static const String profileNameHelper =
-      'Solo se usa localmente en esta sesión demo.';
+      'Solo se usa en este dispositivo o navegador.';
   static const String appearanceSection = 'Apariencia';
   static const String targetsSection = 'Objetivos diarios de ejemplo';
   static const String aboutSection = 'Acerca de NutriFlow';
   static const String aboutBody =
-      'Prototipo visual e interactivo con datos de demostración. Sin autenticación, sin nube ni persistencia permanente en esta etapa.';
+      'Prototipo visual e interactivo con datos de demostración. Guardado local. Si borrás los datos del navegador o desinstalás la app, perdés los cambios.';
 
   /// Spanish ingredient synonym groups (Argentine & neutral variants).
   /// Searching for any token matches recipes containing any synonym in the group.

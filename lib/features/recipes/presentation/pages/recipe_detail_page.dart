@@ -1,3 +1,5 @@
+import 'recipe_editor.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -48,6 +50,46 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     _servings = recipe?.defaultServings ?? 1;
   }
 
+  Future<void> _manage(String action, Recipe recipe) async {
+    if (action == 'delete') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('¿Eliminar esta receta?'),
+          content: const Text(
+            'También se quitará de todos los menús y se actualizará la lista de compras.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await widget.state.deleteRecipe(recipe.id);
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    final result = await editRecipe(
+      context,
+      widget.state,
+      source: recipe,
+      duplicate: action == 'copy',
+    );
+    if (!mounted || result == null) return;
+    if (action == 'copy') {
+      Navigator.pop(context);
+    } else {
+      setState(() => _servings = result.defaultServings);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.nfColors;
@@ -69,8 +111,32 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         return Scaffold(
           backgroundColor: colors.background,
           appBar: AppBar(
-            title: Text(recipe.cuisine.label, style: context.textTheme.titleMedium),
+            title: Text(
+              recipe.cuisine.label,
+              style: context.textTheme.titleMedium,
+            ),
             actions: [
+              PopupMenuButton<String>(
+                tooltip: 'Opciones de receta',
+                onSelected: (action) => _manage(action, recipe),
+                itemBuilder: (_) => [
+                  if (recipe.personal)
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Text('Editar receta'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'copy',
+                    child: Text('Duplicar receta'),
+                  ),
+                  if (recipe.personal)
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Eliminar receta'),
+                    ),
+                ],
+              ),
+
               IconButton(
                 tooltip: recipe.isFavorite
                     ? AppStrings.favoriteRemoveTooltip
@@ -96,11 +162,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
                   children: [
                     ClipRRect(
-                      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(AppRadii.xl),
+                      ),
                       child: AspectRatio(
                         aspectRatio: 16 / 10,
                         child: RecipeImage(
                           assetPath: recipe.imageAsset,
+                          photo: recipe.photo,
                           semanticLabel: recipe.title,
                         ),
                       ),
@@ -121,7 +190,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           foregroundColor: colors.forest,
                         ),
                         NutritionBadge(
-                          label: '${recipe.prepMinutes} ${AppStrings.minutesShort}',
+                          label:
+                              '${recipe.prepMinutes} ${AppStrings.minutesShort}',
                           icon: Icons.schedule_rounded,
                           backgroundColor: colors.surfaceMuted,
                           foregroundColor: colors.textPrimary,
@@ -139,6 +209,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
+                    if (recipe.notes.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text('Mis notas · ${recipe.notes}'),
+                      ),
                     // Servings selector + Add to day action
                     Wrap(
                       spacing: 12,
@@ -147,7 +222,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: colors.surface,
                             borderRadius: AppRadii.pillRadius,
@@ -156,7 +234,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.people_outline_rounded, size: 18),
+                              const Icon(
+                                Icons.people_outline_rounded,
+                                size: 18,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 '${AppStrings.servings}: ',
@@ -167,7 +248,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                 onPressed: _servings > 1
                                     ? () => setState(() => _servings--)
                                     : null,
-                                icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
+                                icon: const Icon(
+                                  Icons.remove_circle_outline_rounded,
+                                  size: 20,
+                                ),
                               ),
                               Text(
                                 '$_servings',
@@ -180,21 +264,30 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                 onPressed: _servings < 12
                                     ? () => setState(() => _servings++)
                                     : null,
-                                icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+                                icon: const Icon(
+                                  Icons.add_circle_outline_rounded,
+                                  size: 20,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         FilledButton.icon(
                           onPressed: () {
-                            widget.state.addRecipeToSelectedDate(recipe);
+                            widget.state.addRecipeToSelectedDate(
+                              recipe,
+                              servings: _servings,
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(AppStrings.mealAddedSnackbar),
                               ),
                             );
                           },
-                          icon: const Icon(Icons.calendar_today_rounded, size: 17),
+                          icon: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 17,
+                          ),
                           label: Text(
                             '${AppStrings.addToDayLabel} '
                             '${DateFormatter.weekdayLower(widget.state.selectedDate)}',
@@ -215,7 +308,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppStrings.nutritionPerServingTitle,
+                            recipe.personal
+                                ? 'Nutrición · $_servings porción(es)'
+                                : AppStrings.nutritionPerServingTitle,
                             style: context.textTheme.titleSmall?.copyWith(
                               color: colors.forest,
                             ),
@@ -247,7 +342,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            AppStrings.nutritionDemoFootnote,
+                            recipe.personal
+                                ? 'Valores ingresados manualmente, ajustados a las porciones elegidas.'
+                                : AppStrings.nutritionDemoFootnote,
                             style: context.textTheme.bodySmall,
                           ),
                         ],
@@ -256,7 +353,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     const SizedBox(height: AppSpacing.lg),
 
                     // Ingredients
-                    Text(AppStrings.ingredientsTitle, style: context.textTheme.headlineMedium),
+                    Text(
+                      AppStrings.ingredientsTitle,
+                      style: context.textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     Container(
                       decoration: BoxDecoration(
@@ -266,13 +366,24 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       ),
                       child: Column(
                         children: [
-                          for (var i = 0; i < recipe.ingredients.length; i++) ...[
-                            if (i > 0) Divider(color: colors.divider.withValues(alpha: 0.5)),
+                          for (
+                            var i = 0;
+                            i < recipe.ingredients.length;
+                            i++
+                          ) ...[
+                            if (i > 0)
+                              Divider(
+                                color: colors.divider.withValues(alpha: 0.5),
+                              ),
                             Builder(
                               builder: (context) {
-                                final ing = recipe.ingredients[i].scaled(factor);
+                                final ing = recipe.ingredients[i].scaled(
+                                  factor,
+                                );
                                 final qtyText = ing.unit == 'u'
-                                    ? NumberFormatter.formatQuantity(ing.quantity)
+                                    ? NumberFormatter.formatQuantity(
+                                        ing.quantity,
+                                      )
                                     : '${NumberFormatter.formatQuantity(ing.quantity)} ${ing.unit}';
                                 return ListTile(
                                   dense: true,
@@ -291,9 +402,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                   ),
                                   trailing: Text(
                                     qtyText,
-                                    style: context.textTheme.labelLarge?.copyWith(
-                                      color: colors.forest,
-                                    ),
+                                    style: context.textTheme.labelLarge
+                                        ?.copyWith(color: colors.forest),
                                   ),
                                 );
                               },
@@ -305,7 +415,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     const SizedBox(height: AppSpacing.lg),
 
                     // Preparation steps
-                    Text(AppStrings.instructionsTitle, style: context.textTheme.headlineMedium),
+                    Text(
+                      AppStrings.instructionsTitle,
+                      style: context.textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     for (var i = 0; i < recipe.steps.length; i++)
                       Padding(

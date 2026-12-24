@@ -1,0 +1,130 @@
+part of 'app_state.dart';
+
+/// Store image payloads separately so checking a shopping item never rewrites photos.
+class LocalLibrary {
+  LocalLibrary(this.db);
+  final Database db;
+  final _profile = stringMapStoreFactory.store('profile').record('v1');
+  final _recipes = stringMapStoreFactory.store('recipes');
+  int _revision = 0;
+
+  Future<NutriFlowState> load({DateTime? today}) async {
+    final s = NutriFlowState(initialDate: today, library: this);
+    await db.transaction((tx) async {
+      final m = await _profile.get(tx);
+      if (m == null) return;
+      for (final record in await _recipes.find(tx)) {
+        s._recipeRepo.upsert(decodeRecipe(record.value));
+      }
+      final favorites = Set<String>.from(m['favorites'] as List);
+      for (final r in s.allRecipes) {
+        if (r.isFavorite != favorites.contains(r.id)) {
+          s._recipeRepo.toggleFavorite(r.id);
+        }
+      }
+      s._profileName = m['name'] as String;
+      s._themeMode = ThemeMode.values.byName(m['theme'] as String);
+      final goals = List<int>.from(m['targets'] as List);
+      s._targets = NutritionTargets(
+        calories: goals[0],
+        proteinGrams: goals[1],
+        carbsGrams: goals[2],
+        fatGrams: goals[3],
+      );
+      s._customMealCounter = m['mealCounter'] as int;
+      s._customItemCounter = m['itemCounter'] as int;
+      for (final e in s._plannerRepo.getAllEntries()) {
+        s._plannerRepo.removeEntry(e.id);
+      }
+      for (final e in m['meals'] as List) {
+        s._plannerRepo.addEntry(
+          MealEntry(
+            id: e['id'],
+            dateKey: e['date'],
+            category: MealCategory.values.byName(e['category']),
+            recipeId: e['recipe'],
+            servings: e['count'],
+          ),
+        );
+      }
+      for (final i in m['items'] as List) {
+        s._shoppingRepo.addCustomItem(
+          ShoppingItem(
+            id: i['id'],
+            name: i['name'],
+            quantityLabel: i['label'],
+            group: IngredientGroup.values.byName(i['group']),
+            isCustom: true,
+          ),
+        );
+      }
+      for (final id in (m['checks'] as List).cast<String>()) {
+        s._shoppingRepo.toggleChecked(id);
+      }
+      _revision = m['revision'] as int;
+    });
+    return s;
+  }
+
+  Future<void> write(NutriFlowState s) async {
+    final dirty = Set<String>.of(s._dirtyRecipes);
+    final changes = {for (final id in dirty) id: s.recipeById(id)};
+    final profile = <String, Object?>{
+      'revision': _revision + 1,
+      'name': s.profileName,
+      'theme': s.themeMode.name,
+      'targets': [
+        s.targets.calories,
+        s.targets.proteinGrams,
+        s.targets.carbsGrams,
+        s.targets.fatGrams,
+      ],
+      'favorites': s.favoriteRecipes.map((r) => r.id).toList(),
+      'mealCounter': s._customMealCounter,
+      'itemCounter': s._customItemCounter,
+      'meals': [
+        for (final e in s._plannerRepo.getAllEntries())
+          {
+            'id': e.id,
+            'date': e.dateKey,
+            'category': e.category.name,
+            'recipe': e.recipeId,
+            'count': e.servings,
+          },
+      ],
+      'items': [
+        for (final i in s._shoppingRepo.getCustomItems())
+          {
+            'id': i.id,
+            'name': i.name,
+            'label': i.quantityLabel,
+            'group': i.group.name,
+          },
+      ],
+      'checks': s._shoppingRepo.getCheckedIds().toList(),
+    };
+    await db.transaction((tx) async {
+      final existing = await _profile.get(tx);
+      if ((existing?['revision'] ?? 0) != _revision) throw const StaleLibrary();
+      for (final change in changes.entries) {
+        final record = _recipes.record(change.key);
+        if (change.value == null) {
+          await record.delete(tx);
+        } else {
+          await record.put(tx, encodeRecipe(change.value!));
+        }
+      }
+      await _profile.put(tx, profile);
+    });
+    _revision++;
+    for (final e in changes.entries) {
+      if (identical(s.recipeById(e.key), e.value)) {
+        s._dirtyRecipes.remove(e.key);
+      }
+    }
+  }
+}
+
+class StaleLibrary implements Exception {
+  const StaleLibrary();
+}

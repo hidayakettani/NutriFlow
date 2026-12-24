@@ -61,6 +61,7 @@ class RecipeCard extends StatelessWidget {
                   children: [
                     RecipeImage(
                       assetPath: recipe.imageAsset,
+                      photo: recipe.photo,
                       semanticLabel: recipe.title,
                     ),
                     Positioned(
@@ -76,7 +77,10 @@ class RecipeCard extends StatelessWidget {
                         left: 10,
                         bottom: 10,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: colors.surface.withValues(alpha: 0.92),
                             borderRadius: AppRadii.pillRadius,
@@ -117,14 +121,18 @@ class RecipeCard extends StatelessWidget {
                         const SizedBox(width: 3),
                         Text(
                           '${recipe.prepMinutes} ${AppStrings.minutesShort}',
-                          style: context.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                          style: context.textTheme.bodySmall?.copyWith(
+                            fontSize: 11.5,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
                       recipe.title,
-                      style: context.textTheme.titleLarge?.copyWith(fontSize: 18.5),
+                      style: context.textTheme.titleLarge?.copyWith(
+                        fontSize: 18.5,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -220,10 +228,7 @@ class _FavoriteOverlayButton extends StatelessWidget {
 }
 
 class _ServingStepper extends StatelessWidget {
-  const _ServingStepper({
-    required this.value,
-    required this.onChanged,
-  });
+  const _ServingStepper({required this.value, required this.onChanged});
 
   final int value;
   final ValueChanged<int> onChanged;

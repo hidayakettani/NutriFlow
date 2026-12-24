@@ -46,6 +46,25 @@ class _NutriFlowAppState extends State<NutriFlowApp> {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: _state.themeMode,
+          builder: (context, child) => Column(
+            children: [
+              if (_state.storageError != null)
+                Material(
+                  child: SafeArea(
+                    bottom: false,
+                    child: ListTile(
+                      title: Text(_state.storageError!),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.refresh),
+                        tooltip: 'Reintentar',
+                        onPressed: _state.retrySave,
+                      ),
+                    ),
+                  ),
+                ),
+              Expanded(child: child!),
+            ],
+          ),
           home: AppShell(state: _state),
         );
       },

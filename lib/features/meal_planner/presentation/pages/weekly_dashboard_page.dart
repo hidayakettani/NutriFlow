@@ -1,3 +1,5 @@
+import '../../../recipes/presentation/pages/recipe_editor.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -19,35 +21,6 @@ class WeeklyDashboardPage extends StatelessWidget {
 
   final NutriFlowState state;
 
-  Future<void> _showAddRecipePreview(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          AppStrings.addRecipePreviewTitle,
-          style: dialogContext.textTheme.headlineSmall,
-        ),
-        content: Text(
-          AppStrings.addRecipePreviewBody,
-          style: dialogContext.textTheme.bodyLarge,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              state.navigateTo(AppDestination.recipes);
-            },
-            child: const Text(AppStrings.exploreRecipes),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AppStrings.close),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.nfColors;
@@ -59,16 +32,19 @@ class WeeklyDashboardPage extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppConstants.desktopMaxWidth),
+        constraints: const BoxConstraints(
+          maxWidth: AppConstants.desktopMaxWidth,
+        ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= AppConstants.tabletBreakpoint;
+            final isWide =
+                constraints.maxWidth >= AppConstants.tabletBreakpoint;
             final horizontalPad = isWide ? 28.0 : 18.0;
             final columns = constraints.maxWidth >= 1040
                 ? 3
                 : constraints.maxWidth >= 660
-                    ? 2
-                    : 1;
+                ? 2
+                : 1;
 
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -88,7 +64,9 @@ class WeeklyDashboardPage extends StatelessWidget {
                         Expanded(
                           child: _GreetingHeader(
                             profileName: state.profileName,
-                            dateLabel: DateFormatter.formatFullDate(selectedDate),
+                            dateLabel: DateFormatter.formatFullDate(
+                              selectedDate,
+                            ),
                             isWide: true,
                           ),
                         ),
@@ -167,11 +145,12 @@ class WeeklyDashboardPage extends StatelessWidget {
                           children: [
                             _DashboardCuisineDropdown(
                               selected: filter.cuisine,
-                              onChanged: (cuisine) => state.updateDashboardFilter(
-                                cuisine == null
-                                    ? filter.copyWith(clearCuisine: true)
-                                    : filter.copyWith(cuisine: cuisine),
-                              ),
+                              onChanged: (cuisine) =>
+                                  state.updateDashboardFilter(
+                                    cuisine == null
+                                        ? filter.copyWith(clearCuisine: true)
+                                        : filter.copyWith(cuisine: cuisine),
+                                  ),
                             ),
                             FilterChip(
                               selected: filter.highProteinOnly,
@@ -183,9 +162,10 @@ class WeeklyDashboardPage extends StatelessWidget {
                                     : colors.textSecondary,
                               ),
                               label: const Text(AppStrings.filterHighProtein),
-                              onSelected: (selected) => state.updateDashboardFilter(
-                                filter.copyWith(highProteinOnly: selected),
-                              ),
+                              onSelected: (selected) =>
+                                  state.updateDashboardFilter(
+                                    filter.copyWith(highProteinOnly: selected),
+                                  ),
                             ),
                             if (filter.hasActiveFilters)
                               IconButton(
@@ -213,8 +193,11 @@ class WeeklyDashboardPage extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.restaurant_menu_rounded,
-                              size: 40, color: colors.sage),
+                          Icon(
+                            Icons.restaurant_menu_rounded,
+                            size: 40,
+                            color: colors.sage,
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             filter.hasActiveFilters
@@ -235,7 +218,8 @@ class WeeklyDashboardPage extends StatelessWidget {
                           FilledButton.icon(
                             onPressed: filter.hasActiveFilters
                                 ? state.clearDashboardFilters
-                                : () => state.navigateTo(AppDestination.recipes),
+                                : () =>
+                                      state.navigateTo(AppDestination.recipes),
                             icon: Icon(
                               filter.hasActiveFilters
                                   ? Icons.clear_all_rounded
@@ -256,8 +240,9 @@ class WeeklyDashboardPage extends StatelessWidget {
                       builder: (context, gridConstraints) {
                         const spacing = 18.0;
                         final itemWidth =
-                            (gridConstraints.maxWidth - spacing * (columns - 1)) /
-                                columns;
+                            (gridConstraints.maxWidth -
+                                spacing * (columns - 1)) /
+                            columns;
                         return Wrap(
                           spacing: spacing,
                           runSpacing: spacing,
@@ -265,7 +250,9 @@ class WeeklyDashboardPage extends StatelessWidget {
                             for (final entry in entries)
                               Builder(
                                 builder: (context) {
-                                  final recipe = state.recipeById(entry.recipeId);
+                                  final recipe = state.recipeById(
+                                    entry.recipeId,
+                                  );
                                   if (recipe == null) {
                                     return const SizedBox.shrink();
                                   }
@@ -274,8 +261,8 @@ class WeeklyDashboardPage extends StatelessWidget {
                                     child: RecipeCard(
                                       recipe: recipe,
                                       servings: entry.servings,
-                                      onServingsChanged: (value) =>
-                                          state.updateMealServings(entry.id, value),
+                                      onServingsChanged: (value) => state
+                                          .updateMealServings(entry.id, value),
                                       onToggleFavorite: () =>
                                           state.toggleFavorite(recipe.id),
                                       onTap: () => showRecipeDetail(
@@ -297,7 +284,7 @@ class WeeklyDashboardPage extends StatelessWidget {
                   // Quick actions matching approved layout
                   QuickActionsRow(
                     state: state,
-                    onAddRecipePreview: () => _showAddRecipePreview(context),
+                    onAddRecipePreview: () => editRecipe(context, state),
                   ),
                 ],
               ),
@@ -386,14 +373,24 @@ class _DashboardCuisineDropdown extends StatelessWidget {
           value: selected,
           isDense: true,
           borderRadius: AppRadii.buttonRadius,
-          icon: Icon(Icons.keyboard_arrow_down_rounded,
-              size: 18, color: colors.textSecondary),
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 18,
+            color: colors.textSecondary,
+          ),
           hint: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.ramen_dining_outlined, size: 15, color: colors.terracotta),
+              Icon(
+                Icons.ramen_dining_outlined,
+                size: 15,
+                color: colors.terracotta,
+              ),
               const SizedBox(width: 6),
-              Text(AppStrings.filterCuisine, style: context.textTheme.labelMedium),
+              Text(
+                AppStrings.filterCuisine,
+                style: context.textTheme.labelMedium,
+              ),
             ],
           ),
           items: [
