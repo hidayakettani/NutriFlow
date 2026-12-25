@@ -94,7 +94,11 @@ class Cloud {
           'El servicio no está disponible. Probá de nuevo más tarde.',
         );
       }
-      if (path.contains('refresh_token')) throw expired;
+      if (path.contains('refresh_token') ||
+          (path == 'auth/v1/user' &&
+              (r.statusCode == 401 || r.statusCode == 403))) {
+        throw expired;
+      }
       if (path.startsWith('auth/')) {
         throw CloudError(switch (code) {
           'email_address_not_authorized' => 'El servicio de correo todavía no puede enviar confirmaciones a esta dirección. Contactá al administrador de NutriFlow.',
@@ -142,6 +146,50 @@ class Cloud {
     email = m['user']['email'] as String;
     _token = m['access_token'];
     _refresh = m['refresh_token'];
+  }
+
+  Future<void> requestReset(String address) async {
+    await _request('auth/v1/recover', data: {'email': address.trim()});
+  }
+
+  // This short-lived session is separate from the cookbook and never persisted.
+  Future<String> recoveryEmail(String token) async {
+    if (!configured || token.isEmpty) throw expired;
+    _token = token;
+    final user = jsonDecode(
+      utf8.decode((await _request('auth/v1/user')).bodyBytes),
+    );
+    final address = user['email'] as String;
+    if (address.isEmpty) throw expired;
+    email = address;
+    return address;
+  }
+
+  Future<void> changePassword(String password) async {
+    if (!configured || _token == null || email.isEmpty) throw expired;
+    final r = await client
+        .put(
+          Uri.parse('$url/auth/v1/user'),
+          headers: {
+            'apikey': key,
+            'Authorization': 'Bearer $_token',
+            'Content-Type': 'application/json; charset=utf-8',
+          },
+          body: jsonEncode({'password': password}),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (r.statusCode == 401 || r.statusCode == 403) throw expired;
+    if (r.statusCode == 422 || r.statusCode == 400) {
+      throw const CloudError(
+        'Probá una contraseña más fuerte y distinta de la anterior.',
+      );
+    }
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw const CloudError(
+        'No pudimos guardar la contraseña. Volvé a intentar en unos minutos.',
+      );
+    }
+    _token = null;
   }
 
   Future<bool> login(

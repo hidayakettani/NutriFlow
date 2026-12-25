@@ -3,9 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/app_state.dart';
 import 'core/storage/open.dart';
+import 'core/services/recovery_stub.dart'
+    if (dart.library.js_interop) 'core/services/recovery_web.dart';
+import 'shared/widgets/reset_password.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final recovery = takeRecovery();
+  if (recovery != null) {
+    runApp(ResetPassword(token: recovery));
+    return;
+  }
   try {
     final library = LocalLibrary(await openCookbook());
     runApp(NutriFlowApp(state: await library.load()));

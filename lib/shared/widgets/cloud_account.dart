@@ -46,7 +46,7 @@ class _AccountDialog extends StatefulWidget {
 
 class _DialogState extends State<_AccountDialog> {
   final email = TextEditingController(), password = TextEditingController();
-  bool busy = false, copy = false;
+  bool busy = false, copy = false, reset = false, visible = false;
   String message = '';
   late final library = widget.state.library!;
   @override
@@ -63,6 +63,17 @@ class _DialogState extends State<_AccountDialog> {
     });
     Cloud? created;
     try {
+      if (action == 'reset') {
+        if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+            .hasMatch(email.text.trim())) {
+          throw const CloudError('Ingresá un correo válido.');
+        }
+        created = Cloud();
+        await created.requestReset(email.text);
+        reset = false;
+        message = 'Si existe la cuenta, te llegará un enlace. Abrilo en la compu con NutriFlow web en marcha. Después iniciá sesión acá.';
+        return;
+      }
       await widget.state.flushed;
       if (widget.state.storageError != null) {
         throw const CloudError('Primero resolvé el error de guardado local.');
@@ -133,14 +144,22 @@ class _DialogState extends State<_AccountDialog> {
     return PopScope(
       canPop: !busy,
       child: AlertDialog(
-        title: Text(signed ? 'Sincronización' : 'Mi cuenta'),
+        title: Text(
+          signed
+              ? 'Sincronización'
+              : reset
+              ? 'Recuperar contraseña'
+              : 'Mi cuenta',
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!signed) ...[
-                const Text(
-                  'La biblioteca local queda separada. Volvé a iniciar sesión al abrir la app.',
+                Text(
+                  reset
+                      ? 'Te enviaremos un enlace al correo de tu cuenta. Abrilo en la compu donde esté corriendo NutriFlow web.'
+                      : 'La biblioteca local queda separada. Volvé a iniciar sesión al abrir la app.',
                 ),
                 TextField(
                   controller: email,
@@ -152,22 +171,48 @@ class _DialogState extends State<_AccountDialog> {
                     labelText: 'Correo electrónico',
                   ),
                 ),
-                TextField(
-                  controller: password,
-                  enabled: !busy,
-                  obscureText: true,
-                  enableSuggestions: false,
-                  autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Contraseña'),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: copy,
-                  onChanged: busy ? null : (v) => setState(() => copy = v!),
-                  title: const Text(
-                    'Copiar mis datos locales y fotos si la cuenta está vacía',
+                if (!reset) ...[
+                  TextField(
+                    controller: password,
+                    enabled: !busy,
+                    obscureText: !visible,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: InputDecoration(
+                      labelText: 'Contraseña',
+                      suffixIcon: IconButton(
+                        tooltip: visible
+                            ? 'Ocultar contraseña'
+                            : 'Mostrar contraseña',
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => visible = !visible),
+                        icon: Icon(
+                          visible ? Icons.visibility_off : Icons.visibility,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            reset = true;
+                            visible = false;
+                            password.clear();
+                            message = '';
+                          }),
+                    child: const Text('Olvidé mi contraseña'),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: copy,
+                    onChanged: busy ? null : (v) => setState(() => copy = v!),
+                    title: const Text(
+                      'Copiar mis datos locales y fotos si la cuenta está vacía',
+                    ),
+                  ),
+                ],
               ] else ...[
                 Text(library.cloud!.email),
                 const Text(
@@ -187,16 +232,38 @@ class _DialogState extends State<_AccountDialog> {
             ? []
             : [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    if (reset) {
+                      setState(() {
+                        reset = false;
+                        message = '';
+                      });
+                    } else {
+                      Navigator.pop(context);
+                    }
+                  },
                   child: const Text('Volver'),
                 ),
-                TextButton(
-                  onPressed: () => run(signed ? 'logout' : 'register'),
-                  child: Text(signed ? 'Cerrar sesión' : 'Crear cuenta'),
-                ),
+                if (!reset)
+                  TextButton(
+                    onPressed: () => run(signed ? 'logout' : 'register'),
+                    child: Text(signed ? 'Cerrar sesión' : 'Crear cuenta'),
+                  ),
                 FilledButton(
-                  onPressed: () => run(signed ? 'sync' : 'login'),
-                  child: Text(signed ? 'Sincronizar ahora' : 'Iniciar sesión'),
+                  onPressed: () => run(
+                    signed
+                        ? 'sync'
+                        : reset
+                        ? 'reset'
+                        : 'login',
+                  ),
+                  child: Text(
+                    signed
+                        ? 'Sincronizar ahora'
+                        : reset
+                        ? 'Enviar enlace'
+                        : 'Iniciar sesión',
+                  ),
                 ),
               ],
       ),

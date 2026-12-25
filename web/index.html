@@ -17,6 +17,22 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <script>
+    // Remove Supabase credentials before Flutter reads its initial route.
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (!params.has('access_token') && !params.has('error')) return;
+      history.replaceState(null, '', location.pathname);
+      let token = params.has('error') ? '' :
+        (params.get('type') === 'recovery' ? params.get('access_token') : null);
+      window.takeNutriFlowRecovery = () => {
+        const value = token;
+        token = null;
+        return value;
+      };
+    })();
+  </script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="NutriFlow — Planificación semanal de comidas y gestión nutricional personalizada.">
 
