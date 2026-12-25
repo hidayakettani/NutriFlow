@@ -49,7 +49,7 @@ abstract final class AppStrings {
   static const String lightMode = 'Modo claro';
   static const String darkMode = 'Modo oscuro';
   static const String switchTheme = 'Cambiar tema';
-  static const String localProfileLabel = 'Perfil demo local';
+  static const String localProfileLabel = 'Mi perfil';
 
   // Dashboard / Weekly planner
   static String greeting(String name) => '¡Hola, $name!';
