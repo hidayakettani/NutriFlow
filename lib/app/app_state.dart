@@ -257,6 +257,27 @@ class NutriFlowState extends ChangeNotifier {
     _changed();
   }
 
+  List<DateTime> get pastMenuDays {
+    final todayKey = DateFormatter.toDateKey(today);
+    final dates = {
+      for (final entry in _plannerRepo.getAllEntries())
+        if (entry.dateKey.compareTo(todayKey) < 0 &&
+            recipeById(entry.recipeId) != null)
+          DateTime.parse(entry.dateKey),
+    };
+    return dates.toList()..sort((a, b) => b.compareTo(a));
+  }
+
+  List<String> menuTitles(DateTime date) {
+    final entries =
+        _plannerRepo.getEntriesForDate(DateFormatter.toDateKey(date)).toList()
+          ..sort((a, b) => a.category.index.compareTo(b.category.index));
+    return [
+      for (final entry in entries)
+        if (recipeById(entry.recipeId) case final recipe?) recipe.title,
+    ];
+  }
+
   // Meal planning
   List<MealEntry> get selectedDayEntries {
     final entries = _plannerRepo.getEntriesForDate(selectedDateKey);

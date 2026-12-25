@@ -146,10 +146,10 @@ abstract final class AppStrings {
   static const String batchCookingSubtitle =
       'Organizá tu preparación del domingo para ahorrar tiempo entre semana.';
 
-  // History preview
+  // History
   static const String historyTitle = 'Historial';
   static const String historySubtitle =
-      'Revisá los menús que cocinaste y tus recetas más repetidas.';
+      'Estos son tus menús planificados de días anteriores. Tocá una fecha para abrirla en Mi semana.';
 
   // Favorites
   static const String favoritesTitle = 'Favoritos';
@@ -163,15 +163,15 @@ abstract final class AppStrings {
   // Settings
   static const String settingsTitle = 'Configuración';
   static const String settingsSubtitle =
-      'Personalizá tu experiencia local de NutriFlow.';
+      'Personalizá NutriFlow y sincronizá tus dispositivos.';
   static const String profileNameLabel = 'Nombre para el saludo';
   static const String profileNameHelper =
-      'Solo se usa en este dispositivo o navegador.';
+      'Así te saludamos en Mi semana.';
   static const String appearanceSection = 'Apariencia';
   static const String targetsSection = 'Objetivos diarios de ejemplo';
   static const String aboutSection = 'Acerca de NutriFlow';
   static const String aboutBody =
-      'Prototipo visual e interactivo con datos de demostración. Guardado local. Si borrás los datos del navegador o desinstalás la app, perdés los cambios.';
+      'Tus cambios se guardan en este dispositivo. Con una cuenta, usá Sincronizar ahora antes de cambiar de dispositivo. Si borrás la app o los datos del navegador, perdés los cambios que solo guardaste acá.';
 
   /// Spanish ingredient synonym groups (Argentine & neutral variants).
   /// Searching for any token matches recipes containing any synonym in the group.

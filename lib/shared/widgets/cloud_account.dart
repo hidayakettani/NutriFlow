@@ -88,7 +88,9 @@ class _DialogState extends State<_AccountDialog> {
             'Esta versión aún no está conectada a Supabase.',
           );
         }
-        if (!email.text.contains('@') || password.text.isEmpty) {
+        if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                .hasMatch(email.text.trim()) ||
+            password.text.isEmpty) {
           throw const CloudError('Completá el correo y la contraseña.');
         }
         final connected = await api.login(
@@ -98,7 +100,8 @@ class _DialogState extends State<_AccountDialog> {
         );
         password.clear();
         if (!connected) {
-          message = 'Revisá tu correo para confirmar la cuenta. Después iniciá sesión.';
+          message =
+              'Revisá la bandeja de entrada y el spam de ${email.text.trim()}. Si recibís un enlace, confirmá tu cuenta. Después elegí Iniciar sesión.';
           return;
         }
         final account = LocalLibrary(library.db, cloud: api);
@@ -143,6 +146,8 @@ class _DialogState extends State<_AccountDialog> {
                   controller: email,
                   enabled: !busy,
                   keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'Correo electrónico',
                   ),
@@ -172,7 +177,7 @@ class _DialogState extends State<_AccountDialog> {
               if (message.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(message),
+                  child: Semantics(liveRegion: true, child: Text(message)),
                 ),
               if (busy) const LinearProgressIndicator(),
             ],

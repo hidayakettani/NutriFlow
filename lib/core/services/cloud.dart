@@ -45,7 +45,8 @@ class Cloud {
     if (!configured) throw const CloudError('Falta configurar Supabase.');
     final headers = {
       'apikey': key,
-      if (_token != null) 'Authorization': 'Bearer $_token',
+      if (_token != null && !path.contains('grant_type=refresh_token'))
+        'Authorization': 'Bearer $_token',
       'Content-Type': data is List<int>
           ? 'application/octet-stream'
           : 'application/json',
@@ -61,7 +62,6 @@ class Cloud {
                   ))
             .timeout(const Duration(seconds: 30));
     if (r.statusCode == 401 && retry && _refresh != null) {
-      _token = null;
       final refresh = await _request(
         'auth/v1/token?grant_type=refresh_token',
         data: {'refresh_token': _refresh},
@@ -72,16 +72,62 @@ class Cloud {
     }
     if (r.statusCode >= 400) {
       if (r.body.contains('stale library revision')) throw conflict;
-      if (r.statusCode == 401 || path.contains('refresh_token')) throw expired;
+      Object? code;
+      try {
+        final body = jsonDecode(utf8.decode(r.bodyBytes));
+        if (body is Map) {
+          code = body['error_code'] ?? body['code'] ?? body['error'];
+        }
+      } on FormatException {
+        // A proxy can return HTML. Never display server responses verbatim.
+      }
+      if (code == 'over_email_send_rate_limit') {
+        throw const CloudError(
+          'Se alcanzó el límite de correos. Esperá antes de pedir otro.',
+        );
+      }
       if (r.statusCode == 429) {
         throw const CloudError('Demasiados intentos. Esperá un momento.');
       }
-      if (path.startsWith('auth/')) {
+      if (r.statusCode >= 500) {
         throw const CloudError(
-          'Revisá el correo, la contraseña y la confirmación de tu cuenta.',
+          'El servicio no está disponible. Probá de nuevo más tarde.',
         );
       }
-      if (r.statusCode == 409 && path.startsWith('storage/')) return r;
+      if (path.contains('refresh_token')) throw expired;
+      if (path.startsWith('auth/')) {
+        throw CloudError(switch (code) {
+          'email_address_not_authorized' => 'El servicio de correo todavía no puede enviar confirmaciones a esta dirección. Contactá al administrador de NutriFlow.',
+          'email_not_confirmed' => 'Falta confirmar tu correo. Abrí el enlace que recibiste y después iniciá sesión.',
+          'email_address_invalid' || 'validation_failed' =>
+            'Revisá la dirección de correo y los datos ingresados.',
+          'invalid_credentials' => 'El correo o la contraseña no coinciden. Si todavía no tenés cuenta, elegí Crear cuenta.',
+          'user_already_exists' || 'email_exists' =>
+            'Ya existe una cuenta con ese correo. Elegí Iniciar sesión.',
+          'weak_password' =>
+            'Elegí una contraseña más larga y difícil de adivinar.',
+          'signup_disabled' || 'email_provider_disabled' => 'El acceso solicitado no está habilitado. Contactá al administrador de NutriFlow.',
+          _ => 'No pudimos completar la solicitud de acceso. Revisá tus datos o seguí usando la biblioteca local.',
+        });
+      }
+      if (r.statusCode == 401) throw expired;
+      if (path.startsWith('storage/') &&
+          data is List<int> &&
+          (code == 'Duplicate' ||
+              code == 'ResourceAlreadyExists' ||
+              code == 'KeyAlreadyExists' ||
+              r.statusCode == 409)) {
+        final stored = await _request(
+          path.replaceFirst('object/', 'object/authenticated/'),
+        );
+        if (sha256.convert(stored.bodyBytes).toString() !=
+            uri.pathSegments.last) {
+          throw const CloudError(
+            'No pudimos verificar la foto. No se guardaron los cambios en la nube.',
+          );
+        }
+        return stored;
+      }
       throw const CloudError(
         'No se pudo sincronizar. Revisá la configuración o el tamaño de las fotos.',
       );
