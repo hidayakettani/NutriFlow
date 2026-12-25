@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/catalog.dart';
+import '../../core/services/store_catalog.dart';
 import '../../core/services/open_food_facts_contract.dart';
 import '../../features/recipes/domain/entities/recipe.dart';
 
@@ -54,8 +55,12 @@ class _PickerState extends State<_Picker> {
 
   @override
   Widget build(BuildContext context) {
-    final local = catalog
-        .where((f) => normalizeFood(f.name).contains(normalizeFood(q)))
+    final local = (storeCatalog[store] ?? catalog)
+        .where(
+          (f) =>
+              normalizeFood(f.name).contains(normalizeFood(q)) ||
+              (f.code.isNotEmpty && f.code.contains(q.trim())),
+        )
         .toList();
     final list = online ?? local;
     return Padding(
@@ -63,6 +68,7 @@ class _PickerState extends State<_Picker> {
       child: FractionallySizedBox(
         heightFactor: .95,
         child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -113,7 +119,11 @@ class _PickerState extends State<_Picker> {
                   FilledButton.tonalIcon(
                     onPressed: q.trim().length < 2 || working ? null : lookup,
                     icon: const Icon(Icons.storefront_outlined),
-                    label: const Text('Buscar productos en España'),
+                    label: Text(
+                      RegExp(r'^\d{8,14}$').hasMatch(q.trim())
+                          ? 'Buscar código en todo el mundo'
+                          : 'Buscar productos en España',
+                    ),
                   ),
                   Text(
                     'Open Food Facts · Datos ODbL y fotos CC BY-SA. Tiendas informadas por la comunidad, sin garantía de stock. El código busca a nivel mundial. Verificá la etiqueta y la unidad.',
@@ -123,14 +133,28 @@ class _PickerState extends State<_Picker> {
                   if (message != null) Text(message!),
                   const Divider(),
                   if (online == null)
-                    Text('Básicos sin conexión · USDA (${local.length})')
+                    Text(
+                      store == null
+                          ? 'Básicos sin conexión · USDA (${local.length})'
+                          : 'Selección de $store · ${local.length}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    )
                   else
                     TextButton(
-                      onPressed: () => setState(() => online = null),
-                      child: const Text('Volver a los básicos'),
+                      onPressed: () => setState(() {
+                        online = null;
+                        message = null;
+                      }),
+                      child: Text(
+                        store == null
+                            ? 'Volver a los básicos'
+                            : 'Volver a $store',
+                      ),
                     ),
                   if (list.isEmpty && online == null)
-                    const Text('Probá con menos palabras o buscá online.'),
+                    const Text(
+                      'No está en la selección. Tocá Buscar productos en España para consultar más resultados.',
+                    ),
                 ],
               ),
             ),

@@ -26,7 +26,7 @@ void main() {
       final state = NutriFlowState(initialDate: mondayAnchor);
 
       state.updateRecipeFilter(const RecipeFilter(cuisine: CuisineType.asiatica));
-      expect(state.filteredRecipes.length, 5);
+      expect(state.filteredRecipes.length, 24);
 
       // Synonym: "aguacate" should find "Tostadas con palta y huevo"
       state.updateRecipeFilter(const RecipeFilter(searchQuery: 'aguacate'));
@@ -122,13 +122,13 @@ void main() {
       // Switch to Recetas tab
       await tester.tap(find.text(AppStrings.navRecipes).first);
       await tester.pumpAndSettle();
-      expect(find.text('16 / 16'), findsOneWidget);
+      expect(find.text('60 / 60'), findsOneWidget);
 
       // Switch to Compras tab
       await tester.tap(find.text(AppStrings.navShopping).first);
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.shoppingTitle), findsOneWidget);
-      expect(find.text(AppStrings.alreadyAtHomeTitle), findsOneWidget);
+      expect(find.text(AppStrings.alreadyAtHomeTitle), findsNothing);
 
       // Switch to Despensa tab
       await tester.tap(find.text(AppStrings.navPantry).first);

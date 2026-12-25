@@ -390,11 +390,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                 return ListTile(
                                   dense: true,
                                   leading: Icon(
-                                    ing.inPantryByDefault
+                                    widget.state.covers(ing)
                                         ? Icons.check_circle_outline_rounded
                                         : Icons.circle_outlined,
                                     size: 18,
-                                    color: ing.inPantryByDefault
+                                    color: widget.state.covers(ing)
                                         ? colors.forest
                                         : colors.sage,
                                   ),

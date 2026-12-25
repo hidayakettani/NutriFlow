@@ -15,3 +15,11 @@ Data from [Open Food Facts contributors](https://world.openfoodfacts.org/data) u
 ## Plan a week
 
 Armar mi semana previews a combination for each day, one portion per slot. The ranking considers calorie and protein targets, favorites, cuisine preferences and scheduled repeats within 60 days around the selected week. It discourages repeats without promising exact targets or a unique menu. Applying the preview replaces the selected week. Cancel to leave it untouched. Cocinar en tandas groups scheduled portions and shows scaled ingredient amounts alongside the original instructions.
+
+## Instant store selection and pantry
+
+The store chips show a curated snapshot of 71 products from Open Food Facts (Spain, 2026-12-25), filtered by recorded store, with a product code and a remote thumbnail per item. This selection in store_catalog.dart is available under ODbL 1.0, with contributors and source links above. The search button queries the wider catalog. Worldwide barcode lookups ignore store selection.
+
+The pantry starts empty. A weekly ingredient shortcut preserves its exact name and unit. Shopping subtracts recorded quantities once across compatible units, leaving custom shopping entries untouched. Planning meals does not consume stock automatically. Update quantities after cooking. Stock is local to this installation or browser origin.
+
+The 60 house recipes use illustrative estimates per serving. Personal recipes are separate and do not count toward the 60.

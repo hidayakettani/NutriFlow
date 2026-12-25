@@ -47,6 +47,14 @@ class LocalLibrary {
           ),
         );
       }
+      for (final entry in (m['stock'] as List? ?? const [])) {
+        final item = PantryStock(
+          entry['name'],
+          (entry['amount'] as num).toDouble(),
+          entry['unit'],
+        );
+        s._stock[item.key] = item;
+      }
       for (final i in m['items'] as List) {
         s._shoppingRepo.addCustomItem(
           ShoppingItem(
@@ -95,6 +103,7 @@ class LocalLibrary {
             'count': e.servings,
           },
       ],
+      'stock': s.stock.map((item) => item.encode()).toList(),
       'items': [
         for (final i in s._shoppingRepo.getCustomItems())
           {

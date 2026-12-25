@@ -17,7 +17,7 @@ void main() {
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
-      expect(state.allRecipes.length, 16);
+      expect(state.allRecipes.length, 60);
       final fields = find.byType(TextFormField);
       for (final e in {
         0: 'Tostada',

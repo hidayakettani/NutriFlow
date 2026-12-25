@@ -23,6 +23,7 @@ import '../shared/models/meal_category.dart';
 
 part 'local_library.dart';
 part 'week_plan.dart';
+part 'pantry.dart';
 
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
@@ -307,6 +308,38 @@ class NutriFlowState extends ChangeNotifier {
     _changed();
   }
 
+  final _stock = <String, PantryStock>{};
+  List<PantryStock> get stock =>
+      _stock.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+  bool covers(RecipeIngredient ingredient) {
+    final required = PantryStock(
+      ingredient.name,
+      ingredient.quantity,
+      ingredient.unit,
+    );
+    return (_stock[required.key]?.baseAmount ?? 0) + 1e-8 >=
+        required.baseAmount;
+  }
+
+  bool setStock(PantryStock item, {String? previousKey}) {
+    if (item.name.trim().isEmpty ||
+        !item.quantity.isFinite ||
+        item.quantity <= 0 ||
+        item.quantity > 1000000 ||
+        !PantryStock.units.contains(item.unit)) {
+      return false;
+    }
+    if (item.key != previousKey && _stock.containsKey(item.key)) return false;
+    if (previousKey != null) _stock.remove(previousKey);
+    _stock[item.key] = item;
+    _changed();
+    return true;
+  }
+
+  void removeStock(String key) {
+    if (_stock.remove(key) != null) _changed();
+  }
+
   // Shopping list
   void setShoppingScope({required bool fullWeek}) {
     if (_shoppingFullWeek == fullWeek) return;
@@ -343,16 +376,37 @@ class NutriFlowState extends ChangeNotifier {
             unit: ingredient.unit,
             group: ingredient.group,
             product: ingredient.food,
-            inPantry: ingredient.inPantryByDefault,
+            inPantry: false,
           );
         } else {
           existing.quantity += addQty;
-          existing.inPantry = existing.inPantry || ingredient.inPantryByDefault;
         }
       }
     }
 
+    // Allocate each stock quantity only once, including mixed g/kg or ml/l rows.
+    final remaining = {for (final item in stock) item.key: item.baseAmount};
     final items = aggregated.values.map((agg) {
+      final key = PantryStock.keyFor(agg.name, agg.unit);
+      final available = remaining[key] ?? 0;
+      final scale = agg.unit == 'kg' || agg.unit == 'l' ? 1000.0 : 1.0;
+      final needed = agg.quantity * scale;
+      remaining[key] = (available - needed)
+          .clamp(0.0, double.infinity)
+          .toDouble();
+      agg.inPantry = available + 1e-8 >= needed;
+      if (!agg.inPantry && available > 0) {
+        final unit = scale == 1 ? agg.unit : (agg.unit == 'kg' ? 'g' : 'ml');
+        return ShoppingItem(
+          id: agg.id,
+          name: agg.name,
+          group: agg.group,
+          product: agg.product,
+          checked: checkedIds.contains(agg.id),
+          quantityLabel:
+              '${NumberFormatter.formatQuantity(needed - available)} $unit',
+        );
+      }
       final qtyLabel = agg.unit == 'u'
           ? NumberFormatter.formatQuantity(agg.quantity)
           : '${NumberFormatter.formatQuantity(agg.quantity)} ${agg.unit}';

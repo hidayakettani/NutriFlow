@@ -63,6 +63,7 @@ void main() {
     s.addRecipeToSelectedDate(r, servings: 2);
     s.toggleThemeMode();
     s.updateProfileName('Sol');
+    s.setStock(const PantryStock('Tomate', 350, 'g'));
     s.updateTargets(s.targets.copyWith(proteinGrams: 99));
     s.addCustomShoppingItem(
       name: 'Té',
@@ -87,6 +88,7 @@ void main() {
     );
     expect(restored.buildShoppingItems().last.checked, isTrue);
     expect(restored.profileName, 'Sol');
+    expect(restored.stock.single.quantity, 350);
     expect(restored.targets.proteinGrams, 99);
     expect(restored.isDarkMode, isTrue);
   });
@@ -111,7 +113,7 @@ void main() {
         s.selectedDayEntries.any((e) => e.recipeId == 'local_test'),
         isFalse,
       );
-      expect(s.allRecipes.length, 16);
+      expect(s.allRecipes.length, 60);
     },
   );
 

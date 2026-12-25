@@ -1,141 +1,239 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../shared/widgets/nutrition_badge.dart';
-import '../../../../shared/widgets/preview_banner.dart';
+import '../../../../shared/widgets/food_picker.dart';
+import "../../../../features/recipes/domain/entities/recipe.dart";
 
-/// Preview screen for managing household pantry stock and future Open Food Facts
-/// barcode/image integration.
 class PantryPage extends StatelessWidget {
   const PantryPage({super.key, required this.state});
-
   final NutriFlowState state;
 
-  static const _demoStock = <(String, String, String, double)>[
-    ('Arroz jazmín', 'Almacén', '600 g disponibles', 0.75),
-    ('Miel pura', 'Almacén', '280 g disponibles', 0.65),
-    ('Salsa de soja', 'Almacén', '210 ml disponibles', 0.55),
-    ('Avena arrollada', 'Almacén', '450 g disponibles', 0.8),
-    ('Aceite de oliva virgen extra', 'Almacén', '500 ml disponibles', 0.7),
-    ('Canela y comino', 'Especias', 'Frascos completos', 0.9),
-    ('Semillas de sésamo', 'Almacén', '120 g disponibles', 0.5),
-  ];
+  Future<void> edit(
+    BuildContext context, {
+    PantryStock? item,
+    String name = '',
+    String unit = 'g',
+  }) async {
+    final existing =
+        item ??
+        state.stock
+            .where((e) => e.key == PantryStock.keyFor(name, unit))
+            .firstOrNull;
+    var label = existing?.name ?? name;
+    var amount = existing?.quantity.toString() ?? '';
+    var measure = existing?.unit ?? unit;
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          scrollable: true,
+          title: Text(
+            existing == null ? 'Agregar a la despensa' : 'Editar existencias',
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                initialValue: label,
+                maxLength: 160,
+                onChanged: (v) => label = v,
+                decoration: const InputDecoration(
+                  labelText: 'Ingrediente',
+                  counterText: '',
+                ),
+              ),
+              TextFormField(
+                initialValue: amount,
+                onChanged: (v) => amount = v,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Cantidad disponible',
+                ),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: measure,
+                decoration: const InputDecoration(labelText: 'Unidad'),
+                items: [
+                  for (final u in PantryStock.units)
+                    DropdownMenuItem(value: u, child: Text(u)),
+                ],
+                onChanged: (v) => measure = v ?? measure,
+              ),
+              if (error != null)
+                Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final n = double.tryParse(amount.replaceAll(',', '.')) ?? 0;
+                if (label.trim().isEmpty ||
+                    !n.isFinite ||
+                    n <= 0 ||
+                    n > 1000000) {
+                  refresh(
+                    () => error = 'Revisá el nombre y la cantidad (mayor que 0 y hasta 1.000.000).',
+                  );
+                } else if (!state.setStock(
+                  PantryStock(label.trim(), n, measure),
+                  previousKey: existing?.key,
+                )) {
+                  refresh(
+                    () => error =
+                        'Ya lo tenés. Editá la cantidad en la fila existente.',
+                  );
+                } else {
+                  Navigator.pop(ctx);
+                }
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.nfColors;
-
+    final items = state.stock;
+    final suggestions = <String, String>{
+      for (final entry in state.weekEntries)
+        for (final i
+            in state.recipeById(entry.recipeId)?.ingredients ??
+                const <RecipeIngredient>[])
+          if (PantryStock.units.contains(i.unit)) i.name: i.unit,
+    };
+    suggestions.removeWhere(
+      (name, unit) => items.any((i) => i.key == PantryStock.keyFor(name, unit)),
+    );
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppConstants.desktopMaxWidth),
+        constraints: const BoxConstraints(maxWidth: 780),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 36),
           children: [
+            Text(
+              AppStrings.pantryTitle,
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(AppStrings.pantrySubtitle),
+            const SizedBox(height: 16),
             Wrap(
-              spacing: 10,
+              spacing: 8,
               runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(
-                  AppStrings.pantryTitle,
-                  style: context.textTheme.headlineLarge,
+                FilledButton.icon(
+                  onPressed: () => edit(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Agregar ingrediente'),
                 ),
-                NutritionBadge(
-                  label: AppStrings.previewBadge,
-                  icon: Icons.visibility_outlined,
-                  backgroundColor: colors.sageSoft,
-                  foregroundColor: colors.forest,
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final food = await pickFood(context, shopping: true);
+                    if (food != null && context.mounted) {
+                      await edit(context, name: food.name, unit: food.unit);
+                    }
+                  },
+                  icon: const Icon(Icons.search),
+                  label: const Text('Buscar producto'),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(AppStrings.pantrySubtitle, style: context.textTheme.bodyLarge),
-            const SizedBox(height: AppSpacing.md),
-            const PreviewBanner(),
-            const SizedBox(height: AppSpacing.lg),
-
-            // Future Open Food Facts architecture card
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: colors.peach.withValues(alpha: 0.65),
-                borderRadius: AppRadii.cardRadius,
-                border: Border.all(color: colors.terracotta.withValues(alpha: 0.28)),
+            const SizedBox(height: 20),
+            Text(
+              'En casa · ${items.length}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Tu despensa está vacía. Agregá lo que tenés o elegí un ingrediente del menú.',
+                ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.qr_code_scanner_rounded, color: colors.terracotta, size: 28),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.pantryFutureCardTitle,
-                          style: context.textTheme.titleMedium?.copyWith(
-                            color: colors.onPeach,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          AppStrings.pantryFutureCardBody,
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
+            for (final item in items)
+              Card(
+                child: ListTile(
+                  title: Text(item.name),
+                  subtitle: Text(
+                    '${item.quantity.toString().replaceFirst(RegExp(r'\.0$'), '').replaceAll('.', ',')} ${item.unit}',
                   ),
+                  onTap: () => edit(context, item: item),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Editar',
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => edit(context, item: item),
+                      ),
+                      IconButton(
+                        tooltip: 'Quitar',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text('¿Quitar ${item.name}?'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancelar'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Quitar'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true && context.mounted) {
+                            state.removeStock(item.key);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            if (suggestions.isNotEmpty) ...[
+              Text(
+                'Del menú de esta semana',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final e in suggestions.entries)
+                    ActionChip(
+                      avatar: const Icon(Icons.add, size: 16),
+                      label: Text(e.key, overflow: TextOverflow.ellipsis),
+                      onPressed: () =>
+                          edit(context, name: e.key, unit: e.value),
+                    ),
                 ],
               ),
+            ],
+            const SizedBox(height: 16),
+            const Text(
+              'Compras descuenta lo que tenés si coinciden el nombre y la unidad (g/kg o ml/l). Actualizá las cantidades después de cocinar. Los cambios se guardan en este dispositivo.',
             ),
-            const SizedBox(height: AppSpacing.lg),
-
-            for (final (name, category, stockLabel, level) in _demoStock)
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: AppRadii.cardRadius,
-                  border: Border.all(color: colors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(name, style: context.textTheme.titleMedium),
-                        ),
-                        NutritionBadge(
-                          label: category,
-                          backgroundColor: colors.sageSoft,
-                          foregroundColor: colors.forest,
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(stockLabel, style: context.textTheme.bodySmall),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: AppRadii.pillRadius,
-                      child: LinearProgressIndicator(
-                        value: level,
-                        minHeight: 6,
-                        backgroundColor: colors.surfaceMuted,
-                        valueColor: AlwaysStoppedAnimation<Color>(colors.forest),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
           ],
         ),
       ),

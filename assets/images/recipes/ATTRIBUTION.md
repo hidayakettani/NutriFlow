@@ -29,3 +29,7 @@ All recipe photography in `assets/images/recipes/` is stored locally for offline
 | `tortilla_espanola.jpg` | Tamorlan | https://commons.wikimedia.org/wiki/File:Tortilla_de_Patatas_(Corte_transversal).jpg | CC BY-SA 3.0 |
 | `gazpacho_andaluz.jpg` | Bocadorada | https://commons.wikimedia.org/wiki/File:Gazpacho_Cazuela_Barro.jpg | CC BY-SA 2.0 |
 | `ensalada_mediterranea.jpg` | User:Jpatokal | https://commons.wikimedia.org/wiki/File:Greece_Food_Horiatiki.JPG | CC BY-SA 4.0 |
+
+## Additional cookbook illustrations
+
+`cocina_1.jpg` through `cocina_44.jpg` are individual AI-generated food illustrations created for NutriFlow using OpenAI image generation. Their numeric IDs correspond to the dishes in cookbook.dart. They illustrate presentation ideas and do not establish serving size.
