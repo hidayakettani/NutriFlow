@@ -11,20 +11,38 @@ class NutriFlowApp extends StatefulWidget {
 
   /// Optional injected state controller for deterministic widget testing.
   final NutriFlowState? state;
+  static void switchLibrary(BuildContext context, NutriFlowState next) {
+    final root = context.findAncestorStateOfType<_NutriFlowAppState>()!;
+    root._switch(next);
+  }
 
   @override
   State<NutriFlowApp> createState() => _NutriFlowAppState();
 }
 
 class _NutriFlowAppState extends State<NutriFlowApp> {
-  late final NutriFlowState _state;
-  late final bool _ownsState;
+  late NutriFlowState _state;
+  late bool _ownsState;
 
   @override
   void initState() {
     super.initState();
     _ownsState = widget.state == null;
     _state = widget.state ?? NutriFlowState();
+  }
+
+  void _switch(NutriFlowState next) {
+    final old = _state;
+    final disposeOld = _ownsState;
+    setState(() {
+      _state = next;
+      _ownsState = true;
+    });
+    if (disposeOld) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        old.dispose();
+      });
+    }
   }
 
   @override
@@ -65,7 +83,7 @@ class _NutriFlowAppState extends State<NutriFlowApp> {
               Expanded(child: child!),
             ],
           ),
-          home: AppShell(state: _state),
+          home: AppShell(key: ObjectKey(_state), state: _state),
         );
       },
     );

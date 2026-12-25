@@ -1,3 +1,5 @@
+import '../core/services/cloud.dart';
+
 import 'dart:typed_data';
 import 'dart:convert';
 
@@ -28,6 +30,7 @@ part 'local_library.dart';
 part 'week_plan.dart';
 part 'pantry.dart';
 part 'protein.dart';
+part 'sync.dart';
 
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
@@ -101,6 +104,7 @@ class NutriFlowState extends ChangeNotifier {
   Future<void> _pending = Future.value();
   Future<void> get flushed => _pending;
   String? storageError;
+  String? syncWarning;
   bool _closed = false;
   bool mineOnly = false;
   ProteinPowder? _powder;

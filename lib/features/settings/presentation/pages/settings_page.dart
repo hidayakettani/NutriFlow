@@ -1,3 +1,4 @@
+import '../../../../shared/widgets/cloud_account.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -51,6 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Text(AppStrings.settingsSubtitle, style: context.textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.md),
             const PreviewBanner(),
+            if(state.library!=null) CloudAccount(state:state),
             const SizedBox(height: AppSpacing.lg),
 
             // Profile display name
