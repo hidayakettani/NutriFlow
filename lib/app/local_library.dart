@@ -52,6 +52,9 @@ class LocalLibrary {
           ShoppingItem(
             id: i['id'],
             name: i['name'],
+            product: i['product'] == null
+                ? null
+                : FoodLabel.restore(i['name'], i['product']),
             quantityLabel: i['label'],
             group: IngredientGroup.values.byName(i['group']),
             isCustom: true,
@@ -97,6 +100,7 @@ class LocalLibrary {
           {
             'id': i.id,
             'name': i.name,
+            if (i.product != null) 'product': i.product!.encode(),
             'label': i.quantityLabel,
             'group': i.group.name,
           },

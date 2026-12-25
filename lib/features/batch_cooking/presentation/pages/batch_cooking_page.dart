@@ -1,122 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/number_formatter.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../shared/widgets/nutrition_badge.dart';
-import '../../../../shared/widgets/preview_banner.dart';
+import '../../../recipes/domain/entities/recipe.dart';
 
-/// Preview screen outlining a Sunday batch-cooking workflow with sample steps.
 class BatchCookingPage extends StatelessWidget {
   const BatchCookingPage({super.key, required this.state});
-
   final NutriFlowState state;
-
-  static const _steps = <(String, String, String, IconData)>[
-    (
-      '1. Bases y granos',
-      '40 min',
-      'Cociná arroz jazmín, arroz integral y horneá gajos de batata en paralelo.',
-      Icons.rice_bowl_outlined,
-    ),
-    (
-      '2. Proteínas principales',
-      '35 min',
-      'Prepará pollo al chimichurri y milanesas al horno para tener almuerzos listos.',
-      Icons.restaurant_outlined,
-    ),
-    (
-      '3. Salsas y vegetales',
-      '20 min',
-      'Lavá y cortá pepino, repollo morado, zanahoria y armá tu chimichurri semanal.',
-      Icons.eco_outlined,
-    ),
-    (
-      '4. Conservación y porciones',
-      '15 min',
-      'Guardá en recipientes herméticos etiquetados para 3–4 días de heladera.',
-      Icons.inventory_2_outlined,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.nfColors;
-
+    final portions = <Recipe, int>{};
+    final dates = <Recipe, List<String>>{};
+    for (final e in state.weekEntries) {
+      final r = state.recipeById(e.recipeId);
+      if (r == null) continue;
+      portions[r] = (portions[r] ?? 0) + e.servings;
+      (dates[r] ??= []).add(
+        '${DateFormatter.weekdayShort(DateTime.parse(e.dateKey))} ×${e.servings}',
+      );
+    }
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppConstants.desktopMaxWidth),
+        constraints: const BoxConstraints(maxWidth: 740),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+          padding: const EdgeInsets.all(20),
           children: [
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  AppStrings.batchCookingTitle,
-                  style: context.textTheme.headlineLarge,
-                ),
-                NutritionBadge(
-                  label: AppStrings.previewBadge,
-                  icon: Icons.kitchen_outlined,
-                  backgroundColor: colors.sageSoft,
-                  foregroundColor: colors.forest,
-                ),
-              ],
+            Text(
+              AppStrings.batchCookingTitle,
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 6),
-            Text(AppStrings.batchCookingSubtitle, style: context.textTheme.bodyLarge),
-            const SizedBox(height: AppSpacing.md),
-            const PreviewBanner(
-              message:
-                  'Vista previa del planificador de cocción en tandas. La optimización automática se sumará en una etapa futura.',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-
-            for (final (title, duration, desc, icon) in _steps)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: AppRadii.cardRadius,
-                  border: Border.all(color: colors.border),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            Text(DateFormatter.formatWeekRange(state.currentWeekDays.first)),
+            const SizedBox(height: 12),
+            if (portions.isEmpty)
+              const Text('Sumá recetas a tu semana para preparar las tandas.')
+            else
+              const Text(
+                'Agrupamos las porciones de cada receta. Abrí una tanda para ver cantidades y pasos. Si hay cantidades en el texto original, usá las de la lista ajustada.',
+              ),
+            const SizedBox(height: 12),
+            for (final r in portions.keys)
+              Card(
+                child: ExpansionTile(
+                  title: Text(r.title),
+                  subtitle: Text(
+                    '${portions[r]} porciones · ${dates[r]!.join(" · ")}',
+                  ),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  childrenPadding: const EdgeInsets.all(14),
                   children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: colors.sageSoft,
-                      child: Icon(icon, color: colors.forest),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(title, style: context.textTheme.titleMedium),
-                              ),
-                              NutritionBadge(
-                                label: duration,
-                                backgroundColor: colors.peach,
-                                foregroundColor: colors.onPeach,
-                                compact: true,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(desc, style: context.textTheme.bodyMedium),
-                        ],
+                    for (final i in r.ingredients)
+                      Text(
+                        '• ${NumberFormatter.formatQuantity(i.quantity * portions[r]! / r.defaultServings)} ${i.unit} · ${i.name}',
                       ),
-                    ),
+                    const Divider(),
+                    for (final step in r.steps.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text('${step.$1 + 1}. ${step.$2}'),
+                      ),
                   ],
                 ),
               ),

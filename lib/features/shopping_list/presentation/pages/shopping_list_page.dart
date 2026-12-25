@@ -1,3 +1,5 @@
+import '../../../../shared/widgets/food_picker.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -27,11 +29,11 @@ class ShoppingListPage extends StatelessWidget {
     };
   }
 
-  Future<void> _showAddProductDialog(BuildContext context) {
+  Future<void> _showAddProductDialog(BuildContext context, {FoodLabel? food}) {
     final messenger = ScaffoldMessenger.of(context);
-    final nameCtrl = TextEditingController();
+    final nameCtrl = TextEditingController(text: food?.name ?? '');
     final qtyCtrl = TextEditingController(text: '1');
-    var group = IngredientGroup.almacen;
+    var group = food?.group ?? IngredientGroup.almacen;
 
     return showDialog<void>(
       context: context,
@@ -87,6 +89,7 @@ class ShoppingListPage extends StatelessWidget {
               onPressed: () {
                 state.addCustomShoppingItem(
                   name: nameCtrl.text,
+                  product: nameCtrl.text == food?.name ? food : null,
                   quantityLabel: qtyCtrl.text,
                   group: group,
                 );
@@ -110,7 +113,9 @@ class ShoppingListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.nfColors;
     final allItems = state.buildShoppingItems();
-    final pantryItems = allItems.where((i) => i.inPantry && !i.isCustom).toList();
+    final pantryItems = allItems
+        .where((i) => i.inPantry && !i.isCustom)
+        .toList();
     final buyItems = allItems.where((i) => !i.inPantry || i.isCustom).toList();
     final checkedCount = buyItems.where((i) => i.checked).length;
 
@@ -139,7 +144,8 @@ class ShoppingListPage extends StatelessWidget {
                     children: [
                       Text(
                         AppStrings.shoppingTitle,
-                        style: MediaQuery.sizeOf(context).width >=
+                        style:
+                            MediaQuery.sizeOf(context).width >=
                                 AppConstants.tabletBreakpoint
                             ? context.textTheme.displaySmall
                             : context.textTheme.headlineLarge,
@@ -198,7 +204,10 @@ class ShoppingListPage extends StatelessWidget {
             // "Ya tenés en casa" sage card (mirrors approved mobile mockup)
             if (pantryItems.isNotEmpty) ...[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: colors.sageSoft,
                   borderRadius: AppRadii.cardRadius,
@@ -262,14 +271,21 @@ class ShoppingListPage extends StatelessWidget {
               for (final entry in grouped.entries) ...[
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.sageSoft.withValues(alpha: 0.85),
                     borderRadius: AppRadii.buttonRadius,
                   ),
                   child: Row(
                     children: [
-                      Icon(_iconForGroup(entry.key), size: 17, color: colors.forest),
+                      Icon(
+                        _iconForGroup(entry.key),
+                        size: 17,
+                        color: colors.forest,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         entry.key.label,
@@ -293,6 +309,24 @@ class ShoppingListPage extends StatelessWidget {
                     ),
                     child: CheckboxListTile(
                       value: item.checked,
+                      subtitle: item.product?.code.isNotEmpty == true
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (item.product!.image.isNotEmpty)
+                                  Image.network(
+                                    item.product!.image,
+                                    width: 54,
+                                    height: 60,
+                                    errorBuilder: (_, _, _) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                if (item.product!.stores.isNotEmpty)
+                                  Text(item.product!.stores),
+                                const Text('Open Food Facts · CC BY-SA'),
+                              ],
+                            )
+                          : null,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                       onChanged: (_) => state.toggleShoppingItem(item.id),
@@ -320,7 +354,17 @@ class ShoppingListPage extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
               ],
 
-            // "+ Agregar producto" button (mirrors mobile mockup)
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                final food = await pickFood(context, shopping: true);
+                if (food != null && context.mounted) {
+                  await _showAddProductDialog(context, food: food);
+                }
+              },
+              icon: const Icon(Icons.storefront_outlined),
+              label: const Text('Buscar productos y tiendas'),
+            ),
+            // "+ Agregar producto"  button (mirrors mobile mockup)
             OutlinedButton.icon(
               onPressed: () => _showAddProductDialog(context),
               icon: const Icon(Icons.add_rounded, size: 19),

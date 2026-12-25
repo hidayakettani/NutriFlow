@@ -1,3 +1,5 @@
+import '../../../../core/utils/date_formatter.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/app_state.dart';
@@ -27,12 +29,20 @@ class QuickActionsRow extends StatelessWidget {
         final secondary = [
           OutlinedButton.icon(
             onPressed: onAddRecipePreview,
-            icon: Icon(Icons.add_circle_outline_rounded, size: 18, color: colors.forest),
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              size: 18,
+              color: colors.forest,
+            ),
             label: const Text(AppStrings.actionAddRecipe),
           ),
           OutlinedButton.icon(
-            onPressed: () => state.navigateTo(AppDestination.recipes),
-            icon: Icon(Icons.auto_awesome_outlined, size: 18, color: colors.forest),
+            onPressed: () => previewWeek(context, state),
+            icon: Icon(
+              Icons.auto_awesome_outlined,
+              size: 18,
+              color: colors.forest,
+            ),
             label: const Text(AppStrings.actionBuildWeek),
           ),
           OutlinedButton.icon(
@@ -67,14 +77,62 @@ class QuickActionsRow extends StatelessWidget {
           children: [
             primary,
             const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: secondary,
-            ),
+            Wrap(spacing: 8, runSpacing: 8, children: secondary),
           ],
         );
       },
     );
   }
+}
+
+Future<void> previewWeek(BuildContext context, NutriFlowState state) async {
+  final plan = state.suggestWeek();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(DateFormatter.formatWeekRange(plan.keys.first)),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Una porción por comida · Referencia diaria de ${state.targets.calories} kcal y ${state.targets.proteinGrams} g de proteína. Valores estimados.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Al aplicar se reemplazan las comidas de esta semana. Tus recetas se conservan.',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              for (final day in plan.entries) ...[
+                const Divider(),
+                Text(
+                  DateFormatter.formatFullDate(day.key),
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+                for (final r in day.value)
+                  Text('${r.category.label} · ${r.title}'),
+                Text(
+                  '${state.totalFor(day.value).calories} kcal · ${state.totalFor(day.value).proteinGrams} g de proteína',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Aplicar semana'),
+        ),
+      ],
+    ),
+  );
+  if (ok == true && context.mounted) state.applyWeek(plan);
 }

@@ -77,7 +77,7 @@ abstract final class AppStrings {
   static const String actionBatchCook = 'Preparar en tandas';
   static const String addRecipePreviewTitle = 'Agregar receta propia';
   static const String addRecipePreviewBody =
-      'Próximamente vas a poder crear tus propias recetas, cargar ingredientes en gramos y obtener el cálculo nutricional automático. Esta vista es una vista previa del flujo.';
+      'Elegí los ingredientes en el catálogo para calcular la nutrición por porción.';
 
   // Recipes & filters
   static const String recipesTitle = 'Recetas';
@@ -122,7 +122,7 @@ abstract final class AppStrings {
   static const String productQuantityLabel = 'Cantidad';
   static const String productCategoryLabel = 'Categoría';
   static const String shoppingHint =
-      'Marcá lo que ya compraste. Se calcula en tiempo real a partir de tu menú demo.';
+      'Marcá lo que ya compraste. Las cantidades se ajustan a tu menú.';
   static const String shoppingWeekScope = 'Menú del día';
   static const String shoppingFullWeekScope = 'Toda la semana';
   static const String shoppingCheckedSummary = 'listos';
@@ -131,10 +131,9 @@ abstract final class AppStrings {
   static const String pantryTitle = 'Despensa';
   static const String pantrySubtitle =
       'Controlá los ingredientes que ya tenés en casa antes de salir a comprar.';
-  static const String pantryFutureCardTitle =
-      'Próximamente: escaneo e imágenes reales';
+  static const String pantryFutureCardTitle = 'Productos y tiendas';
   static const String pantryFutureCardBody =
-      'La arquitectura ya contempla la futura integración con Open Food Facts para incorporar códigos de barra y fotografías verificadas de productos. No se consulta ninguna API externa en esta fase.';
+      'En Compras podés buscar por nombre o código de barras y consultar fotos y tiendas de Open Food Facts.';
 
   // Nutrition preview
   static const String nutritionTitle = 'Nutrición';

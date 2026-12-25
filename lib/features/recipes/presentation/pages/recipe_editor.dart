@@ -1,3 +1,6 @@
+import '../../../../shared/widgets/food_picker.dart';
+import '../../../../core/services/catalog.dart';
+
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -46,16 +49,21 @@ class RecipeEditor extends StatefulWidget {
 
 class _IngredientDraft {
   _IngredientDraft(RecipeIngredient? i)
-    : name = i?.name ?? '',
+    : selected = i?.food,
+      name = i?.name ?? '',
       quantity = i?.quantity.toString() ?? '',
       unit = i?.unit ?? 'g',
       group = i?.group ?? IngredientGroup.almacen;
   String name, quantity, unit;
+  FoodLabel? selected;
+  FoodLabel? get food => selected ?? exactFood(name);
+  int version = 0;
   IngredientGroup group;
   double? get amount => double.tryParse(quantity.trim().replaceAll(',', '.'));
   RecipeIngredient build() => RecipeIngredient(
     name: name.trim(),
-    quantity: amount!,
+    quantity: amount ?? 0,
+    food: food,
     unit: unit,
     group: group,
   );
@@ -91,6 +99,29 @@ class _RecipeEditorState extends State<RecipeEditor> {
     'Grasas (g)': nutrition?.fatGrams.toString() ?? '',
   };
   bool busy = false;
+  bool? overrideAuto;
+  NutritionInfo? get calculated => estimate(
+    rows.map((r) => r.build()),
+    int.tryParse(numbers['Porciones']!.trim()) ?? 0,
+  );
+  bool get automatic =>
+      overrideAuto ??
+      original?.automatic ??
+      rows.any((row) => row.food != null);
+  Future<void> choose(_IngredientDraft row) async {
+    final f = await pickFood(context, query: row.name);
+    if (f == null || !mounted) return;
+    setState(() {
+      row.selected = f;
+      row.name = f.name;
+      row.unit = f.unit;
+      row.group = f.group;
+      row.version++;
+      overrideAuto ??= true;
+      error = null;
+    });
+  }
+
   String? error;
   int number(String key) => int.parse(numbers[key]!.trim());
 
@@ -204,7 +235,14 @@ class _RecipeEditorState extends State<RecipeEditor> {
   }
 
   Future<void> save() async {
-    if (!form.currentState!.validate()) {
+    final valid = form.currentState!.validate();
+    if (automatic && calculated == null) {
+      setState(
+        () => error = 'Revisá las porciones, cantidades y unidades. Elegí cada ingrediente del catálogo o usá el modo manual.',
+      );
+      return;
+    }
+    if (!valid) {
       setState(() => error = 'Revisá los campos marcados antes de guardar.');
       return;
     }
@@ -223,12 +261,15 @@ class _RecipeEditorState extends State<RecipeEditor> {
       notes: notes.trim(),
       prepMinutes: number('Minutos'),
       defaultServings: number('Porciones'),
-      nutritionPerServing: NutritionInfo(
-        calories: number('kcal'),
-        proteinGrams: number('Proteína (g)'),
-        carbsGrams: number('Carbohidratos (g)'),
-        fatGrams: number('Grasas (g)'),
-      ),
+      automatic: automatic,
+      nutritionPerServing: automatic
+          ? calculated!
+          : NutritionInfo(
+              calories: number('kcal'),
+              proteinGrams: number('Proteína (g)'),
+              carbsGrams: number('Carbohidratos (g)'),
+              fatGrams: number('Grasas (g)'),
+            ),
       steps: steps
           .split('\n')
           .map((s) => s.trim())
@@ -261,7 +302,11 @@ class _RecipeEditorState extends State<RecipeEditor> {
     padding: const EdgeInsets.symmetric(vertical: 7),
     child: TextFormField(
       initialValue: value,
-      onChanged: change,
+      onChanged: (v) => setState(() {
+        change(v);
+        error = null;
+      }),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       maxLines: lines,
       keyboardType: numeric
           ? const TextInputType.numberWithOptions(decimal: true)
@@ -320,7 +365,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
   );
 
   Widget ingredient(_IngredientDraft row) => Card(
-    key: ObjectKey(row),
+    key: ValueKey((row, row.version)),
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -328,7 +373,10 @@ class _RecipeEditorState extends State<RecipeEditor> {
           Row(
             children: [
               Expanded(
-                child: field('Ingrediente', row.name, (v) => row.name = v),
+                child: field('Ingrediente', row.name, (v) {
+                  row.name = v;
+                  row.selected = null;
+                }),
               ),
               IconButton(
                 tooltip: 'Quitar ingrediente',
@@ -339,6 +387,38 @@ class _RecipeEditorState extends State<RecipeEditor> {
               ),
             ],
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => choose(row),
+              icon: const Icon(Icons.search),
+              label: const Text('Buscar alimento o producto'),
+            ),
+          ),
+          if (row.food case final f?)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: f.image.isEmpty
+                  ? null
+                  : Image.network(
+                      f.image,
+                      width: 42,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.shopping_bag_outlined),
+                    ),
+              title: Text(f.name),
+              subtitle: Text(
+                [
+                  '${f.values.first} kcal · ${f.values[1]} g proteína / 100 ${f.unit}',
+                  if (f.stores.isNotEmpty) f.stores,
+                  if (f.name.startsWith('Huevo ')) '1 unidad ≈ 50 g',
+                  if (f.factor(row.unit) == null)
+                    'Cambiá la unidad a ${f.unit}.',
+                ].join('\n'),
+              ),
+            )
+          else if (row.name.trim().isNotEmpty)
+            const Text('Elegí una opción del catálogo para calcular.'),
           Row(
             children: [
               Expanded(
@@ -368,6 +448,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     for (final unit in {
                       'g',
                       'ml',
+                      'kg',
+                      'l',
                       'u',
                       'hojas',
                       'cda',
@@ -376,7 +458,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     })
                       DropdownMenuItem(value: unit, child: Text(unit)),
                   ],
-                  onChanged: (s) => row.unit = s ?? row.unit,
+                  onChanged: (s) => setState(() => row.unit = s ?? row.unit),
                 ),
               ),
             ],
@@ -502,10 +584,49 @@ class _RecipeEditorState extends State<RecipeEditor> {
                         optional: true,
                       ),
                       heading('Nutrición por porción'),
-                      const Text(
-                        'Ingresá valores enteros por porción. No se calculan a partir de los ingredientes todavía.',
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Calcular con ingredientes'),
+                        value: automatic,
+                        onChanged: (v) => setState(() {
+                          overrideAuto = v;
+                          error = null;
+                        }),
                       ),
-                      for (final k in numbers.keys.skip(2)) numberField(k),
+                      if (automatic) ...[
+                        if (calculated case final n?)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${n.calories} kcal · ${n.proteinGrams} g de proteína',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                  Text(
+                                    '${n.carbsGrams} g de carbohidratos · ${n.fatGrams} g de grasas',
+                                  ),
+                                  const Text(
+                                    'Estimación por porción · USDA incluye fibra en los carbohidratos. Verificá las etiquetas de los productos.',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          const Text(
+                            'Elegí todos los ingredientes y revisá cantidades, porciones y unidades para ver el total.',
+                          ),
+                      ] else ...[
+                        const Text(
+                          'Ingresá valores por porción o elegí alimentos del catálogo para calcularlos.',
+                        ),
+                        for (final k in numbers.keys.skip(2)) numberField(k),
+                      ],
                       if (error != null)
                         Text(
                           error!,

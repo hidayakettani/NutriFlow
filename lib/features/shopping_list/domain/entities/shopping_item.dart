@@ -10,6 +10,7 @@ class ShoppingItem {
     this.checked = false,
     this.inPantry = false,
     this.isCustom = false,
+    this.product,
   });
 
   final String id;
@@ -19,6 +20,7 @@ class ShoppingItem {
   final bool checked;
   final bool inPantry;
   final bool isCustom;
+  final FoodLabel? product;
 
   ShoppingItem copyWith({bool? checked}) {
     return ShoppingItem(
@@ -29,6 +31,7 @@ class ShoppingItem {
       checked: checked ?? this.checked,
       inPantry: inPantry,
       isCustom: isCustom,
+      product: product,
     );
   }
 }

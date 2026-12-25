@@ -7,6 +7,7 @@ import '../domain/entities/recipe.dart';
 /// Ingredient quantities apply to the entire batch. Macros are per portion.
 Map<String, Object?> encodeRecipe(Recipe r) => {
   'id': r.id,
+  'auto': r.automatic,
   'title': r.title,
   'description': r.description,
   'notes': r.notes,
@@ -25,6 +26,7 @@ Map<String, Object?> encodeRecipe(Recipe r) => {
     for (final i in r.ingredients)
       {
         'name': i.name,
+        if (i.food != null) 'food': i.food!.encode(),
         'quantity': i.quantity,
         'unit': i.unit,
         'group': i.group.name,
@@ -34,6 +36,7 @@ Map<String, Object?> encodeRecipe(Recipe r) => {
 
 Recipe decodeRecipe(Map<String, dynamic> m) => Recipe(
   id: m['id'],
+  automatic: m['auto'] ?? false,
   title: m['title'],
   description: m['description'],
   notes: m['notes'],
@@ -54,6 +57,9 @@ Recipe decodeRecipe(Map<String, dynamic> m) => Recipe(
     for (final i in m['ingredients'])
       RecipeIngredient(
         name: i['name'],
+        food: i['food'] == null
+            ? null
+            : FoodLabel.restore(i['name'], i['food']),
         quantity: (i['quantity'] as num).toDouble(),
         unit: i['unit'],
         group: IngredientGroup.values.byName(i['group']),

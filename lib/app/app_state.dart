@@ -1,3 +1,5 @@
+import '../shared/models/cuisine_type.dart';
+
 import 'package:sembast/sembast.dart';
 
 import '../features/recipes/data/recipe_codec.dart';
@@ -20,6 +22,7 @@ import '../features/shopping_list/domain/repositories/shopping_list_repository.d
 import '../shared/models/meal_category.dart';
 
 part 'local_library.dart';
+part 'week_plan.dart';
 
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
@@ -327,8 +330,9 @@ class NutriFlowState extends ChangeNotifier {
       final factor = entry.servings / recipe.defaultServings;
 
       for (final ingredient in recipe.ingredients) {
+        final code = ingredient.food?.code ?? '';
         final key =
-            '${NumberFormatter.normalizeForSearch(ingredient.name)}|${ingredient.unit}';
+            '${code.isEmpty ? '' : '$code|'}${NumberFormatter.normalizeForSearch(ingredient.name)}|${ingredient.unit}';
         final existing = aggregated[key];
         final addQty = ingredient.quantity * factor;
         if (existing == null) {
@@ -338,6 +342,7 @@ class NutriFlowState extends ChangeNotifier {
             quantity: addQty,
             unit: ingredient.unit,
             group: ingredient.group,
+            product: ingredient.food,
             inPantry: ingredient.inPantryByDefault,
           );
         } else {
@@ -356,6 +361,7 @@ class NutriFlowState extends ChangeNotifier {
         name: agg.name,
         quantityLabel: qtyLabel,
         group: agg.group,
+        product: agg.product,
         checked: checkedIds.contains(agg.id),
         inPantry: agg.inPantry,
       );
@@ -376,6 +382,7 @@ class NutriFlowState extends ChangeNotifier {
   void addCustomShoppingItem({
     required String name,
     required String quantityLabel,
+    FoodLabel? product,
     required IngredientGroup group,
   }) {
     final trimmed = name.trim();
@@ -385,6 +392,7 @@ class NutriFlowState extends ChangeNotifier {
       ShoppingItem(
         id: 'custom_item_$_customItemCounter',
         name: trimmed,
+        product: product,
         quantityLabel: quantityLabel.trim().isEmpty
             ? '1'
             : quantityLabel.trim(),
@@ -404,6 +412,7 @@ class _AggregatedIngredient {
     required this.unit,
     required this.group,
     required this.inPantry,
+    this.product,
   });
 
   final String id;
@@ -412,4 +421,5 @@ class _AggregatedIngredient {
   final String unit;
   final IngredientGroup group;
   bool inPantry;
+  final FoodLabel? product;
 }

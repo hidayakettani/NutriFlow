@@ -342,7 +342,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            recipe.personal
+                            recipe.automatic
+                                ? 'Estimación a partir de los ingredientes. Verificá cantidades y etiquetas.'
+                                : recipe.personal
                                 ? 'Valores ingresados manualmente, ajustados a las porciones elegidas.'
                                 : AppStrings.nutritionDemoFootnote,
                             style: context.textTheme.bodySmall,
