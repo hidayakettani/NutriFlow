@@ -9,7 +9,7 @@ Set-Clipboard -Value ("begin;`n" + $sql + "`ncommit;")
 
 Pegá el contenido en SQL Editor y ejecutalo. Configurá el correo de confirmación y su URL de destino en Supabase Auth antes de invitar a otras personas.
 
-Usá solo la URL HTTPS del proyecto sin barra final y la clave pública de cliente. No uses claves privadas ni la contraseña de la base de datos. En PowerShell
+La app incluye la configuración pública de NutriFlow. Para usar otro proyecto, podés reemplazar los valores al compilar. Usá solo la URL HTTPS del proyecto sin barra final y la clave pública de cliente. No uses claves privadas ni la contraseña de la base de datos. En PowerShell
 
 ```powershell
 $url = Read-Host "Project URL"
@@ -18,7 +18,7 @@ flutter pub get
 flutter run -d emulator-5554 --dart-define="SUPABASE_URL=$url" --dart-define="SUPABASE_PUBLISHABLE_KEY=$key"
 ```
 
-Para probar la web, usá los mismos parámetros con `-d chrome`. Pasá ambas definiciones también a los builds. Sin configuración, el recetario local sigue disponible.
+Para probar la web, usá los mismos parámetros con `-d chrome`. Pasá ambas definiciones también a los builds. El recetario local sigue disponible sin iniciar sesión.
 
 ## Prueba de aceptación
 

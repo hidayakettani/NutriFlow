@@ -9,9 +9,16 @@ class CloudError implements Exception {
 }
 
 class Cloud {
+  // Public client configuration only. Authorization is enforced by Supabase RLS.
   Cloud({
-    this.url = const String.fromEnvironment('SUPABASE_URL'),
-    this.key = const String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
+    this.url = const String.fromEnvironment(
+      'SUPABASE_URL',
+      defaultValue: 'https://fgppznwhpaqwejvrcgij.supabase.co',
+    ),
+    this.key = const String.fromEnvironment(
+      'SUPABASE_PUBLISHABLE_KEY',
+      defaultValue: 'sb_publishable_KAZ-3oRbSlhGjmpVbaAQsw_MdeVzrDX',
+    ),
     http.Client? client,
   }) : client = client ?? http.Client();
   final String url, key;
