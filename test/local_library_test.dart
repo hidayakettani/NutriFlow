@@ -57,6 +57,8 @@ void main() {
     final s = await open();
     final bytes = Uint8List.fromList([0, 5, 120, 255]);
     final r = sample(bytes: bytes);
+    s.setGoal(PersonalGoal.balanced);
+    s.setPowder(ProteinPowder('Marca', 30, [120, 24, 3, 1], photo: bytes));
     final before = s.selectedDayNutrition.calories;
     expect(await s.saveRecipe(r), isTrue);
     s.toggleFavorite(r.id);
@@ -75,6 +77,9 @@ void main() {
     await db.close();
     final restored = await open();
     final copy = restored.recipeById(r.id)!;
+    expect(restored.goal, PersonalGoal.balanced);
+    expect(restored.powder!.photo, orderedEquals(bytes));
+    expect(restored.powder!.perScoop[1], 24);
     expect(copy.photo, orderedEquals(bytes));
     expect(copy.notes, r.notes);
     expect(copy.isFavorite, isTrue);
@@ -113,7 +118,7 @@ void main() {
         s.selectedDayEntries.any((e) => e.recipeId == 'local_test'),
         isFalse,
       );
-      expect(s.allRecipes.length, 60);
+      expect(s.allRecipes.length, 72);
     },
   );
 

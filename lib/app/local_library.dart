@@ -6,6 +6,8 @@ class LocalLibrary {
   final Database db;
   final _profile = stringMapStoreFactory.store('profile').record('v1');
   final _recipes = stringMapStoreFactory.store('recipes');
+  final _protein = stringMapStoreFactory.store('protein').record('v1');
+  ProteinPowder? _saved;
   int _revision = 0;
 
   Future<NutriFlowState> load({DateTime? today}) async {
@@ -21,6 +23,23 @@ class LocalLibrary {
         if (r.isFavorite != favorites.contains(r.id)) {
           s._recipeRepo.toggleFavorite(r.id);
         }
+      }
+      if (m['goal'] case final String name) {
+        s._goal = PersonalGoal.values.byName(name);
+      }
+      final powder = await _protein.get(tx);
+      if (powder != null) {
+        s._powder = _saved = ProteinPowder(
+          powder['brand'] as String,
+          (powder['grams'] as num).toDouble(),
+          (powder['values'] as List)
+              .cast<num>()
+              .map((v) => v.toDouble())
+              .toList(),
+          photo: powder['photo'] == null
+              ? null
+              : base64Decode(powder['photo'] as String),
+        );
       }
       s._profileName = m['name'] as String;
       s._themeMode = ThemeMode.values.byName(m['theme'] as String);
@@ -80,9 +99,11 @@ class LocalLibrary {
   Future<void> write(NutriFlowState s) async {
     final dirty = Set<String>.of(s._dirtyRecipes);
     final changes = {for (final id in dirty) id: s.recipeById(id)};
+    final powder = s.powder;
     final profile = <String, Object?>{
       'revision': _revision + 1,
       'name': s.profileName,
+      'goal': s.goal?.name,
       'theme': s.themeMode.name,
       'targets': [
         s.targets.calories,
@@ -127,8 +148,21 @@ class LocalLibrary {
           await record.put(tx, encodeRecipe(change.value!));
         }
       }
+      if (!identical(powder, _saved)) {
+        if (powder == null) {
+          await _protein.delete(tx);
+        } else {
+          await _protein.put(tx, {
+            'brand': powder.brand,
+            'grams': powder.grams,
+            'values': powder.perScoop,
+            if (powder.photo != null) 'photo': base64Encode(powder.photo!),
+          });
+        }
+      }
       await _profile.put(tx, profile);
     });
+    _saved = powder;
     _revision++;
     for (final e in changes.entries) {
       if (identical(s.recipeById(e.key), e.value)) {

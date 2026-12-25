@@ -139,7 +139,7 @@ abstract final class AppStrings {
   static const String nutritionTitle = 'Nutrición';
   static const String nutritionSubtitle =
       'Seguimiento visual de tus totales diarios y semanales con datos de demostración.';
-  static const String weeklyOverviewTitle = 'Resumen semanal (demo)';
+  static const String weeklyOverviewTitle = 'Resumen semanal';
 
   // Batch cooking preview
   static const String batchCookingTitle = 'Cocinar en tandas';

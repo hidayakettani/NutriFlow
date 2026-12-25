@@ -33,3 +33,5 @@ All recipe photography in `assets/images/recipes/` is stored locally for offline
 ## Additional cookbook illustrations
 
 `cocina_1.jpg` through `cocina_44.jpg` are individual AI-generated food illustrations created for NutriFlow using OpenAI image generation. Their numeric IDs correspond to the dishes in cookbook.dart. They illustrate presentation ideas and do not establish serving size.
+
+Batidos 1–12 (batido_1.jpg through batido_12.jpg) — AI-generated illustrations for NutriFlow, OpenAI, December 2026.

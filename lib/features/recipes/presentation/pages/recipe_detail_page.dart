@@ -1,4 +1,5 @@
 import 'recipe_editor.dart';
+import '../../../../shared/widgets/protein_tools.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -297,6 +298,26 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: const Text('Agregar mi proteína'),
+                      onPressed: () async {
+                        final copy = await chooseProtein(
+                          context,
+                          widget.state,
+                          recipe,
+                        );
+                        if (copy == null || !context.mounted) return;
+                        final saved = await widget.state.saveRecipe(copy);
+                        if (!context.mounted || !saved) return;
+                        await showRecipeDetail(
+                          context,
+                          state: widget.state,
+                          recipe: copy,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
                     // Nutrition box
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
@@ -308,7 +329,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            recipe.personal
+                            recipe.personal || _servings != 1
                                 ? 'Nutrición · $_servings porción(es)'
                                 : AppStrings.nutritionPerServingTitle,
                             style: context.textTheme.titleSmall?.copyWith(
@@ -344,7 +365,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           Text(
                             recipe.automatic
                                 ? 'Estimación a partir de los ingredientes. Verificá cantidades y etiquetas.'
-                                : recipe.personal
+                                : recipe.personal || _servings != 1
                                 ? 'Valores ingresados manualmente, ajustados a las porciones elegidas.'
                                 : AppStrings.nutritionDemoFootnote,
                             style: context.textTheme.bodySmall,

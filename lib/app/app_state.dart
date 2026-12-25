@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:convert';
+
 import '../shared/models/cuisine_type.dart';
 
 import 'package:sembast/sembast.dart';
@@ -24,6 +27,7 @@ import '../shared/models/meal_category.dart';
 part 'local_library.dart';
 part 'week_plan.dart';
 part 'pantry.dart';
+part 'protein.dart';
 
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
@@ -99,6 +103,8 @@ class NutriFlowState extends ChangeNotifier {
   String? storageError;
   bool _closed = false;
   bool mineOnly = false;
+  ProteinPowder? _powder;
+  PersonalGoal? _goal;
 
   @override
   void dispose() {

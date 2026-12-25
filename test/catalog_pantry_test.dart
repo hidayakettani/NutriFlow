@@ -9,11 +9,11 @@ import 'package:nutriflow/features/pantry/presentation/pages/pantry_page.dart';
 import 'package:nutriflow/shared/models/cuisine_type.dart';
 
 void main() {
-  test('60 house recipes with distinct images and the planned mix', () {
+  test('72 house recipes with distinct images and the planned mix', () {
     final recipes = NutriFlowState().allRecipes;
-    expect(recipes.length, 60);
-    expect(recipes.map((r) => r.id).toSet().length, 60);
-    expect(recipes.map((r) => r.imageAsset).toSet().length, 60);
+    expect(recipes.length, 72);
+    expect(recipes.map((r) => r.id).toSet().length, 72);
+    expect(recipes.map((r) => r.imageAsset).toSet().length, 72);
     for (final r in recipes) {
       expect(File(r.imageAsset).lengthSync(), greaterThan(1000));
       expect(r.steps.length, greaterThanOrEqualTo(3));
@@ -25,7 +25,7 @@ void main() {
         for (final c in CuisineType.values)
           recipes.where((r) => r.cuisine.matches(c)).length,
       ],
-      [18, 24, 8, 6, 5, 5, 10, 8],
+      [18, 24, 8, 6, 5, 5, 10, 8, 12],
     );
   });
   test('pantry covers part or all, rejects duplicates, restores shopping on delete', () {

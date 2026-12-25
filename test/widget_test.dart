@@ -122,7 +122,7 @@ void main() {
       // Switch to Recetas tab
       await tester.tap(find.text(AppStrings.navRecipes).first);
       await tester.pumpAndSettle();
-      expect(find.text('60 / 60'), findsOneWidget);
+      expect(find.text('72 / 72'), findsOneWidget);
 
       // Switch to Compras tab
       await tester.tap(find.text(AppStrings.navShopping).first);

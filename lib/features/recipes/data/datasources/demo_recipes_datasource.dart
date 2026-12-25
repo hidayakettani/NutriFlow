@@ -1,15 +1,16 @@
+import 'smoothies.dart';
 import 'cookbook.dart';
 import '../../../../shared/models/cuisine_type.dart';
 import '../../../../shared/models/meal_category.dart';
 import '../../domain/entities/recipe.dart';
 
-/// Local mock catalog providing 60 varied recipes prioritizing Argentine and
+/// Local mock catalog providing 72 varied recipes prioritizing Argentine and
 /// Asian cuisines, followed by Spanish and Mediterranean dishes.
 ///
 /// Nutritional figures are illustrative demo estimates only.
 abstract final class DemoRecipesDatasource {
   static List<Recipe> buildInitialRecipes() {
-    return const [
+    const base = <Recipe>[
       Recipe(
         id: 'yogur_granola',
         title: 'Yogur griego con granola y arándanos',
@@ -871,5 +872,6 @@ abstract final class DemoRecipesDatasource {
       ),
       ...cookbook,
     ];
+    return [...base, ...smoothies];
   }
 }

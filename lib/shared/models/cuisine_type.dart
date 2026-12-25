@@ -7,7 +7,8 @@ enum CuisineType {
   china('China'),
   tailandesa('Tailandesa'),
   espanola('Española'),
-  mediterranea('Mediterránea');
+  mediterranea('Mediterránea'),
+  batidos('Batidos');
 
   const CuisineType(this.label);
 
