@@ -52,6 +52,13 @@ class LocalLibrary {
             : base64Decode(powder['photo'] as String),
       );
     }
+    for (final record in (m['reviews'] as List? ?? const [])) {
+      s._reviews.add(Map<String, dynamic>.from(record));
+    }
+    for (final record in (m['plans'] as List? ?? const [])) {
+      s._plans.add(Map<String, dynamic>.from(record));
+    }
+    s._packed.addAll((m['packed'] as List? ?? const []).cast<String>());
     s._profileName = m['name'] as String;
     s._themeMode = ThemeMode.values.byName(m['theme'] as String);
     final goals = List<int>.from(m['targets'] as List);
@@ -111,6 +118,9 @@ class LocalLibrary {
     final powder = s.powder;
     final profile = <String, Object?>{
       'revision': _revision + 1,
+      'reviews': [...s._reviews],
+      'plans': [...s._plans],
+      'packed': s._packed.toList(),
       'name': s.profileName,
       'goal': s.goal?.name,
       'theme': s.themeMode.name,

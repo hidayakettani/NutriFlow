@@ -1,3 +1,4 @@
+import '../../../../kitchen/documents.dart';
 import '../../../../shared/widgets/food_picker.dart';
 import '../../../../core/services/catalog.dart';
 
@@ -17,13 +18,18 @@ Future<Recipe?> editRecipe(
   BuildContext context,
   NutriFlowState state, {
   Recipe? source,
+  Draft? draft,
   bool duplicate = false,
 }) async {
   final result = await Navigator.push<Recipe>(
     context,
     MaterialPageRoute(
-      builder: (_) =>
-          RecipeEditor(state: state, source: source, duplicate: duplicate),
+      builder: (_) => RecipeEditor(
+        draft: draft,
+        state: state,
+        source: source,
+        duplicate: duplicate,
+      ),
     ),
   );
   if (result != null && (duplicate || source == null) && context.mounted) {
@@ -38,10 +44,12 @@ class RecipeEditor extends StatefulWidget {
     super.key,
     required this.state,
     this.source,
+    this.draft,
     this.duplicate = false,
   });
   final NutriFlowState state;
   final Recipe? source;
+  final Draft? draft;
   final bool duplicate;
   @override
   State<RecipeEditor> createState() => _RecipeEditorState();
@@ -98,6 +106,30 @@ class _RecipeEditorState extends State<RecipeEditor> {
     'Carbohidratos (g)': nutrition?.carbsGrams.toString() ?? '',
     'Grasas (g)': nutrition?.fatGrams.toString() ?? '',
   };
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.draft;
+    if (d != null) {
+      title = d.title;
+      steps = d.steps.join('\n');
+      notes = d.extra.join('\n');
+      numbers['Porciones'] = '';
+      numbers['Minutos'] = '';
+      if (d.ingredients.isNotEmpty) {
+        rows.clear();
+        for (final i in d.ingredients) {
+          rows.add(
+            _IngredientDraft(null)
+              ..name = i.$1
+              ..quantity = i.$2
+              ..unit = i.$3,
+          );
+        }
+      }
+    }
+  }
+
   bool busy = false;
   bool? overrideAuto;
   NutritionInfo? get calculated => estimate(

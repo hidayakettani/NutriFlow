@@ -31,6 +31,7 @@ part 'week_plan.dart';
 part 'pantry.dart';
 part 'protein.dart';
 part 'sync.dart';
+part 'notebook.dart';
 
 /// All navigable destinations across primary bar and user profile menu.
 enum AppDestination {
@@ -106,6 +107,9 @@ class NutriFlowState extends ChangeNotifier {
   String? storageError;
   String? syncWarning;
   bool _closed = false;
+  final _reviews = <Map<String, dynamic>>[];
+  final _plans = <Map<String, dynamic>>[];
+  final _packed = <String>{};
   bool mineOnly = false;
   ProteinPowder? _powder;
   PersonalGoal? _goal;
@@ -228,9 +232,10 @@ class NutriFlowState extends ChangeNotifier {
   List<Recipe> get favoriteRecipes =>
       allRecipes.where((recipe) => recipe.isFavorite).toList(growable: false);
 
-  List<Recipe> get filteredRecipes => allRecipes
-      .where((r) => (!mineOnly || r.personal) && _recipeFilter.matches(r))
-      .toList(growable: false);
+  List<Recipe> get filteredRecipes => searchRecipes(
+    allRecipes.where((r) => !mineOnly || r.personal),
+    _recipeFilter,
+  );
 
   void updateRecipeFilter(RecipeFilter filter) {
     _recipeFilter = filter;

@@ -28,6 +28,13 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  file_selector: ^1.1.0
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  archive: ^4.8.0
+  xml: ^7.4.0
+  pdf_graphics: ^16.6.0
+  pdf_document: ^16.6.0
   http: ^1.6.0
   crypto: ^3.0.8
   flutter:

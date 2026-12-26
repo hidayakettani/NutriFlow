@@ -1,3 +1,4 @@
+import '../../../../kitchen/documents.dart';
 import '../../../../shared/widgets/food_picker.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -201,6 +202,17 @@ class ShoppingListPage extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => exportPdf(context, subtitle, [
+                  for (final i in buyItems)
+                    '${i.checked ? "[x]" : "[ ]"} ${i.name} · ${i.quantityLabel}',
+                ]),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Exportar compras'),
+              ),
+            ),
             // "Ya tenés en casa" sage card (mirrors approved mobile mockup)
             if (pantryItems.isNotEmpty) ...[
               Container(

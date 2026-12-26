@@ -1,3 +1,5 @@
+import '../../../../kitchen/actions.dart';
+import '../../../../kitchen/documents.dart';
 import 'recipe_editor.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -98,6 +100,22 @@ class RecipesPage extends StatelessWidget {
                       icon: const Icon(Icons.add),
                       label: const Text('Crear receta'),
                     ),
+                    IconButton(
+                      tooltip: 'Importar receta',
+                      icon: const Icon(Icons.upload_file_outlined),
+                      onPressed: () async {
+                        final draft = await importRecipe(context);
+                        if (draft != null && context.mounted) {
+                          await editRecipe(context, state, draft: draft);
+                        }
+                      },
+                    ),
+                    if (recipes.isNotEmpty)
+                      TextButton.icon(
+                        icon: const Icon(Icons.playlist_add),
+                        label: const Text('Armar tanda'),
+                        onPressed: () => chooseDishes(context, state, recipes),
+                      ),
                     ChoiceChip(
                       label: const Text('Todo el recetario'),
                       selected: !state.mineOnly,
@@ -111,6 +129,9 @@ class RecipesPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
+                const Text(
+                  'Probá “5 desayunos altos en proteína” o “3 cenas de menos de 400 kcal”.',
+                ),
                 RecipeFilterBar(
                   filter: state.recipeFilter,
                   onFilterChanged: state.updateRecipeFilter,

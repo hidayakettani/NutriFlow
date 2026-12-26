@@ -1,3 +1,4 @@
+import '../../../../kitchen/actions.dart';
 import 'recipe_editor.dart';
 import '../../../../shared/widgets/protein_tools.dart';
 
@@ -437,6 +438,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
+                    RecipeTools(widget.state, recipe, _servings),
                     // Preparation steps
                     Text(
                       AppStrings.instructionsTitle,
