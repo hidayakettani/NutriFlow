@@ -49,11 +49,50 @@ lib/
 - Source code, documentation, class names, and comments are written in English.
 - User-facing interface text is in Spanish in the current beta.
 
-## Common Commands
+## Local Development
 
-```powershell
-flutter analyze
-flutter test
-flutter run -d emulator-5554
-flutter build web
+### 1. Prepare the project
+
+Open a terminal in the folder containing `pubspec.yaml`. Use the Flutter stable SDK version pinned in the [build workflow](.github/workflows/nutriflow.yml), currently **3.50.4**. The project requires Dart SDK `^3.14.4` in `pubspec.yaml`.
+
+```bash
+flutter --version
+flutter pub get --enforce-lockfile
 ```
+
+Using the committed lockfile keeps the dependency versions aligned with CI.
+
+### 2. Run a local preview
+
+For the web preview, with Chrome installed:
+
+```bash
+flutter run -d chrome
+```
+
+For Android, set up the [Android development toolchain](https://docs.flutter.dev/platform-integration/android/setup), then start an emulator or connect a device. List its ID:
+
+```bash
+flutter devices
+```
+
+Run `flutter run -d DEVICE_ID`, replacing `DEVICE_ID` with the ID shown for your device.
+
+### 3. Verify and build
+
+The same analysis and test commands used in CI are:
+
+```bash
+flutter analyze
+flutter test --no-pub
+```
+
+For a release web build targeting GitHub Pages at `/NutriFlow/`:
+
+```bash
+flutter build web --release --no-pub --no-wasm-dry-run --base-href /NutriFlow/
+```
+
+The generated files are in `build/web/`. The base path is specific to the repository's Pages deployment; the local Chrome preview above does not need it.
+
+The dependency install, analysis, test, web build and Android debug build steps succeeded in [CI run 52299550460](https://github.com/hidayakettani/NutriFlow/actions/runs/52299550460). The local preview instructions have not been independently rerun on a clean machine.
